@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import AudioPlayer from '@/components/AudioPlayer';
 import { MapBlock, VideoBlock } from '@/components/MediaBlocks';
-import { fetchArticle, type ArticleDoc } from '@/lib/articles';
+import { fetchArticle, normalizeAudioUrl, type ArticleDoc } from '@/lib/articles';
 
 type SectionInfo = { slug: string; title: string };
 
@@ -95,6 +96,8 @@ export default function ArticlePageView() {
 
         <div className="entry__grid">
           <article>
+            {article.audio ? <AudioPlayer src={normalizeAudioUrl(article.audio)} /> : null}
+
             <header className="entry__head">
               {section ? <p className="eyebrow">{section.title}</p> : null}
               <h1 className="entry__title">{article.title}</h1>

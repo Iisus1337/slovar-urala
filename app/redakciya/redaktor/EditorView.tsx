@@ -3,10 +3,22 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import AudioField from '@/components/AudioField';
+import AudioPlayer from '@/components/AudioPlayer';
 import { useAuth } from '@/components/AuthProvider';
 import FirebaseSetupNotice from '@/components/FirebaseSetupNotice';
+import { MapBlock, VideoBlock } from '@/components/MediaBlocks';
 import PhotoDropzone from '@/components/PhotoDropzone';
-import { articleErrorText, articleHref, deleteArticle, fetchArticle, saveArticle, slugify, type ArticleDoc } from '@/lib/articles';
+import {
+  articleErrorText,
+  articleHref,
+  deleteArticle,
+  fetchArticle,
+  normalizeAudioUrl,
+  saveArticle,
+  slugify,
+  type ArticleDoc,
+} from '@/lib/articles';
 import { markdownToHtml } from '@/lib/markdown';
 import { ensureRole, type Role } from '@/lib/roles';
 
@@ -18,8 +30,8 @@ type Form = {
   section: string;
   body: string;
   video: string;
-  mapLat: string;
-  mapLng: string;
+  audio: string;
+  coords: string;
   mapTitle: string;
   photoSrc: string;
   photoAlt: string;
@@ -31,12 +43,21 @@ const EMPTY: Form = {
   section: '',
   body: '',
   video: '',
-  mapLat: '',
-  mapLng: '',
+  audio: '',
+  coords: '',
   mapTitle: '',
   photoSrc: '',
   photoAlt: '',
 };
+
+/** «56.830074, 60.599284» или «56.830074 60.599284» → координаты карты. */
+function parseCoords(value: string): { lat: string; lng: string } | null {
+  const parts = value.trim().split(/[,;\s]+/).filter(Boolean);
+  if (parts.length !== 2) return null;
+  const numeric = /^-?\d{1,3}(\.\d+)?$/;
+  if (!numeric.test(parts[0]) || !numeric.test(parts[1])) return null;
+  return { lat: parts[0], lng: parts[1] };
+}
 
 export default function EditorView({ sections }: { sections: SectionOption[] }) {
   const search = useSearchParams();
@@ -112,8 +133,8 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
         section: data.section ?? sections[0]?.slug ?? '',
         body: data.body ?? '',
         video: data.video ?? '',
-        mapLat: data.map?.lat ?? '',
-        mapLng: data.map?.lng ?? '',
+        audio: data.audio ?? '',
+        coords: data.map ? [data.map.lat, data.map.lng].filter(Boolean).join(', ') : '',
         mapTitle: data.map?.title ?? '',
         photoSrc: data.photo?.src ?? '',
         photoAlt: data.photo?.alt ?? '',
@@ -129,6 +150,8 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
   }, [roleReady, slugParam, isNewParam]);
 
   const previewHtml = useMemo(() => markdownToHtml(form.body), [form.body]);
+  const previewAudio = normalizeAudioUrl(form.audio);
+  const previewPoint = parseCoords(form.coords);
   const allowed = role === 'admin' || role === 'editor';
 
   const onSave = async () => {
@@ -146,6 +169,11 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
       setError('Добавьте текст статьи.');
       return;
     }
+    const point = parseCoords(form.coords);
+    if (form.coords.trim() && !point) {
+      setError('Координаты запишите в формате «широта, долгота» — например 56.830074, 60.599284.');
+      return;
+    }
     const nextSlug = isNew ? slugify(title) || `statya-${Date.now()}` : slug;
     setBusy(true);
     setError('');
@@ -160,10 +188,8 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
         bodyHtml: markdownToHtml(form.body),
         photo: form.photoSrc.trim() ? { src: form.photoSrc.trim(), alt: form.photoAlt.trim() } : undefined,
         video: form.video.trim() || undefined,
-        map:
-          form.mapLat.trim() && form.mapLng.trim()
-            ? { lat: form.mapLat.trim(), lng: form.mapLng.trim(), title: form.mapTitle.trim() || undefined }
-            : undefined,
+        audio: normalizeAudioUrl(form.audio) || undefined,
+        map: point ? { lat: point.lat, lng: point.lng, title: form.mapTitle.trim() || undefined } : undefined,
         updatedAt: Date.now(),
         updatedBy: user.email ?? user.uid,
         isNew: isNew || !slugParam,
@@ -282,6 +308,7 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
 
         {preview ? (
           <div className="editor__preview">
+            {previewAudio ? <AudioPlayer src={previewAudio} /> : null}
             <p className="eyebrow">{sections.find((s) => s.slug === form.section)?.title}</p>
             <h1 className="entry__title">{form.title || 'Заголовок статьи'}</h1>
             {form.subtitle ? <p className="entry__grammar">{form.subtitle}</p> : null}
@@ -292,6 +319,10 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
               </figure>
             ) : null}
             <div className="prose" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+            {form.video.trim() ? <VideoBlock src={form.video.trim()} title={form.title} /> : null}
+            {previewPoint ? (
+              <MapBlock point={{ ...previewPoint, title: form.mapTitle.trim() || undefined }} />
+            ) : null}
           </div>
         ) : (
           <div className="editor__grid">
@@ -363,23 +394,30 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
                 />
               </label>
 
+              <div className="field">
+                <span>Озвучка статьи</span>
+                <AudioField src={form.audio} onChange={(value) => set('audio', value)} />
+              </div>
+
               <fieldset className="editor__map">
                 <legend>Интерактивная карта</legend>
-                <div className="editor__map-row">
-                  <label className="field">
-                    <span>Широта</span>
-                    <input type="text" value={form.mapLat} placeholder="57.852511" onChange={(event) => set('mapLat', event.target.value)} />
-                  </label>
-                  <label className="field">
-                    <span>Долгота</span>
-                    <input type="text" value={form.mapLng} placeholder="61.694524" onChange={(event) => set('mapLng', event.target.value)} />
-                  </label>
-                </div>
+                <label className="field">
+                  <span>Координаты — широта, долгота</span>
+                  <input
+                    type="text"
+                    value={form.coords}
+                    placeholder="56.830074, 60.599284"
+                    onChange={(event) => set('coords', event.target.value)}
+                  />
+                </label>
                 <label className="field">
                   <span>Подпись на карте</span>
                   <input type="text" value={form.mapTitle} placeholder="Алапаевск" onChange={(event) => set('mapTitle', event.target.value)} />
                 </label>
-                <p className="field__hint">Координаты можно скопировать из Яндекс Карт: правая кнопка → «Что здесь?».</p>
+                <p className="field__hint">
+                  Скопируйте из Яндекс Карт: правая кнопка → «Что здесь?» — получится «56.830074, 60.599284».
+                  {form.coords.trim() && !previewPoint ? ' Сейчас координаты не распознаны.' : ''}
+                </p>
               </fieldset>
 
               <div className="editor__meta">

@@ -33,6 +33,16 @@ export type ArticleDoc = {
   isNew?: boolean;
 };
 
+/** Ссылка на озвучку: Dropbox отдаёт файл только по ссылке с dl=1. */
+export function normalizeAudioUrl(value: string | undefined): string {
+  const url = (value ?? '').trim();
+  if (!url) return '';
+  if (!/^https?:\/\/([a-z0-9-]+\.)?dropbox\.com\//i.test(url)) return url;
+  if (/[?&]dl=1\b/.test(url)) return url;
+  if (/[?&]dl=0\b/.test(url)) return url.replace(/([?&])dl=0\b/, '$1dl=1');
+  return `${url}${url.includes('?') ? '&' : '?'}dl=1`;
+}
+
 /** Слаг для адреса статьи: новые живут в /statya/, существующие — по своему адресу. */
 export function articleHref(slug: string, isNew?: boolean): string {
   return isNew ? `/statya/?slug=${encodeURIComponent(slug)}` : `/${slug}/`;

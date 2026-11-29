@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import AudioPlayer from '@/components/AudioPlayer';
 import ExerciseFrame from '@/components/ExerciseFrame';
 import ExerciseProgress from '@/components/ExerciseProgress';
 import FavoriteButton from '@/components/FavoriteButton';
@@ -120,13 +119,12 @@ function EntryView({ slug }: { slug: string }) {
 
         <div className="entry__grid">
           <article>
-            {entry.audio && <AudioPlayer src={entry.audio} />}
-
             <LiveArticle
               slug={entry.slug}
               eyebrow={section?.title}
               title={entry.title}
               subtitle={entry.subtitle}
+              audio={entry.audio}
               favorite={
                 <FavoriteButton
                   slug={entry.slug}

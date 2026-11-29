@@ -2908,6 +2908,11 @@ input {
   background: rgba(27, 122, 88, 0.12);
 }
 
+.dropzone--compact {
+  min-height: 84px;
+  padding: 14px;
+}
+
 .dropzone__hint {
   font-size: 13.5px;
   line-height: 1.5;
@@ -2925,6 +2930,16 @@ input {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.audio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.audio-field .audio {
+  margin: 4px 0 0;
 }
 
 .photo-field__clear {

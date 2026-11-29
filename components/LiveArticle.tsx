@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { fetchArticle, type ArticleDoc } from '@/lib/articles';
+import { fetchArticle, normalizeAudioUrl, type ArticleDoc } from '@/lib/articles';
+import AudioPlayer from './AudioPlayer';
 import { MapBlock, VideoBlock } from './MediaBlocks';
 
 type Props = {
@@ -9,6 +10,7 @@ type Props = {
   eyebrow?: string;
   title: string;
   subtitle?: string;
+  audio?: string;
   favorite?: React.ReactNode;
   children: React.ReactNode;
 };
@@ -17,7 +19,7 @@ type Props = {
  * Показывает статью из конструктора, если её правили после публикации сайта.
  * Иначе остаётся статическая версия, собранная из файлов контента.
  */
-export default function LiveArticle({ slug, eyebrow, title, subtitle, favorite, children }: Props) {
+export default function LiveArticle({ slug, eyebrow, title, subtitle, audio, favorite, children }: Props) {
   const [override, setOverride] = useState<ArticleDoc | null>(null);
 
   useEffect(() => {
@@ -34,9 +36,12 @@ export default function LiveArticle({ slug, eyebrow, title, subtitle, favorite, 
 
   const shownTitle = override?.title || title;
   const shownSubtitle = override ? override.subtitle : subtitle;
+  const shownAudio = normalizeAudioUrl(override ? override.audio : audio);
 
   return (
     <>
+      {shownAudio ? <AudioPlayer src={shownAudio} /> : null}
+
       <header className="entry__head">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1 className="entry__title">{shownTitle}</h1>
