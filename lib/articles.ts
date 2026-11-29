@@ -115,7 +115,7 @@ export function subscribeArticles(next: (items: ArticleDoc[]) => void, error?: (
 export function articleErrorText(error: unknown, fallback: string): string {
   const code = (error as { code?: string } | null)?.code ?? '';
   if (code.includes('permission-denied')) {
-    return 'Нет прав на сохранение: проверьте, что вы вошли как контент-менеджер и правила Firestore опубликованы.';
+    return 'Нет прав на изменение или удаление: проверьте, что вы вошли как контент-менеджер и правила Firestore опубликованы.';
   }
   if (code.includes('unauthenticated')) return 'Сессия истекла — войдите заново.';
   if (code.includes('unavailable')) return 'Нет связи с базой данных. Проверьте интернет.';
