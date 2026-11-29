@@ -2807,6 +2807,45 @@ input {
   resize: vertical;
 }
 
+.editor__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.editor__tool {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(27, 122, 88, 0.35);
+  background: rgba(27, 122, 88, 0.08);
+  color: #1b7a58;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.editor__tool:hover {
+  background: rgba(27, 122, 88, 0.16);
+  border-color: rgba(27, 122, 88, 0.55);
+}
+
+.editor__tool:focus-visible {
+  outline: 2px solid #1b7a58;
+  outline-offset: 2px;
+}
+
+.editor__tool-hint {
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #6d675c;
+}
+
 .editor__head-actions {
   display: flex;
   gap: 10px;

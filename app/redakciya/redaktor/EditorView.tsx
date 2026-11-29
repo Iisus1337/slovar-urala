@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import AudioField from '@/components/AudioField';
 import AudioPlayer from '@/components/AudioPlayer';
 import { useAuth } from '@/components/AuthProvider';
@@ -78,6 +78,40 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
   const [saved, setSaved] = useState('');
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
+
+  /** Кнопка «Ссылка»: оборачивает выделение в markdown-ссылку [текст](адрес). */
+  const insertLink = () => {
+    const area = bodyRef.current;
+    const value = form.body;
+    const start = area?.selectionStart ?? value.length;
+    const end = area?.selectionEnd ?? value.length;
+    const selected = value.slice(start, end);
+    const typed = window.prompt(
+      'Адрес ссылки — https://… или страница сайта вида /agat/',
+      /^https?:\/\//i.test(selected) ? selected : '',
+    );
+    if (typed === null) return;
+    const raw = typed.trim();
+    if (!raw) return;
+    const href = /^(https?:\/\/|\/|#|mailto:|tel:)/i.test(raw) ? raw : `https://${raw}`;
+    const label = selected || 'текст ссылки';
+    const snippet = `[${label}](${href})`;
+    set('body', `${value.slice(0, start)}${snippet}${value.slice(end)}`);
+    // Возвращаем курсор в текст: выделенное остаётся словом ссылки,
+    // а подставленный «текст ссылки» выделяется, чтобы его сразу заменить.
+    window.requestAnimationFrame(() => {
+      const nextArea = bodyRef.current;
+      if (!nextArea) return;
+      nextArea.focus();
+      if (selected) {
+        const caret = start + snippet.length;
+        nextArea.setSelectionRange(caret, caret);
+      } else {
+        nextArea.setSelectionRange(start + 1, start + 1 + label.length);
+      }
+    });
+  };
 
   useEffect(() => {
     if (!user) {
@@ -347,16 +381,27 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
                 />
               </label>
 
-              <label className="field">
+              <div className="field">
                 <span>Текст статьи (markdown: **жирный**, *курсив*, списки, [ссылки](/agat/))</span>
+                <div className="editor__toolbar">
+                  <button type="button" className="editor__tool" onClick={insertLink} title="Вставить гиперссылку">
+                    Ссылка
+                  </button>
+                  <span className="editor__tool-hint">
+                    Выделите слово — оно станет ссылкой. Без выделения появится «текст ссылки», его можно сразу заменить.
+                  </span>
+                </div>
                 <textarea
+                  ref={bodyRef}
+                  id="article-body"
+                  aria-label="Текст статьи"
                   className="editor__textarea"
                   value={form.body}
                   rows={18}
                   placeholder="Начните с определения: **Малахит** — минерал…"
                   onChange={(event) => set('body', event.target.value)}
                 />
-              </label>
+              </div>
             </section>
 
             <aside className="editor__side">
