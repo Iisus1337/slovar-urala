@@ -1,0 +1,27 @@
+mutation SeedDatabase @transaction {
+  category_insertMany(data: [
+    { id: "550e8400-e29b-41d4-a716-446655440001", name: "Programming", description: "Learn coding basics" },
+    { id: "550e8400-e29b-41d4-a716-446655440002", name: "Mathematics", description: "Algebra and Calculus" },
+    { id: "550e8400-e29b-41d4-a716-446655440003", name: "Languages", description: "Foreign language learning" }
+  ])
+  lesson_insertMany(data: [
+    { id: "550e8400-e29b-41d4-a716-446655440011", title: "Intro to Python", content: "Python basics", orderIndex: 1 },
+    { id: "550e8400-e29b-41d4-a716-446655440012", title: "Variables", content: "Declaring variables", orderIndex: 2 },
+    { id: "550e8400-e29b-41d4-a716-446655440013", title: "Loops", content: "For and while loops", orderIndex: 3 }
+  ])
+  article_insertMany(data: [
+    { title: "Python Guide", content: "Full guide", audioUrl: "s3://audio1", imageUrl: "s3://img1", categoryId: "550e8400-e29b-41d4-a716-446655440001" },
+    { title: "Algebra 101", content: "Basic algebra", audioUrl: "s3://audio2", imageUrl: "s3://img2", categoryId: "550e8400-e29b-41d4-a716-446655440002" },
+    { title: "Spanish Phrases", content: "Greeting locals", audioUrl: "s3://audio3", imageUrl: "s3://img3", categoryId: "550e8400-e29b-41d4-a716-446655440003" }
+  ])
+  exercise_insertMany(data: [
+    { question: "What is 2+2?", correctAnswer: "4", type: "multiple-choice", lessonId: "550e8400-e29b-41d4-a716-446655440011" },
+    { question: "Define variable", correctAnswer: "container", type: "text", lessonId: "550e8400-e29b-41d4-a716-446655440012" },
+    { question: "How to loop 5 times?", correctAnswer: "range(5)", type: "code", lessonId: "550e8400-e29b-41d4-a716-446655440013" }
+  ])
+  userProgress_insertMany(data: [
+    { userId: "user1", isCompleted: true, score: 100, lessonId: "550e8400-e29b-41d4-a716-446655440011" },
+    { userId: "user2", isCompleted: false, score: 50, lessonId: "550e8400-e29b-41d4-a716-446655440012" },
+    { userId: "user1", isCompleted: false, score: 0, lessonId: "550e8400-e29b-41d4-a716-446655440013" }
+  ])
+}

@@ -1,0 +1,36 @@
+type Category @table {
+  name: String!
+  description: String
+  iconUrl: String
+}
+
+type Article @table {
+  title: String!
+  content: String!
+  audioUrl: String!
+  imageUrl: String!
+  videoUrl: String
+  mapCoordinates: String
+  category: Category
+}
+
+type Lesson @table {
+  title: String!
+  content: String!
+  orderIndex: Int
+}
+
+type Exercise @table {
+  question: String!
+  correctAnswer: String!
+  type: String!
+  options: String
+  lesson: Lesson!
+}
+
+type UserProgress @table {
+  userId: String!
+  isCompleted: Boolean!
+  score: Int
+  lesson: Lesson!
+}

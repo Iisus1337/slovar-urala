@@ -1,0 +1,50 @@
+[
+  {
+    "slug": "geographia",
+    "title": "География",
+    "subtitle": "",
+    "image": "/images/tild6430-3263-4061-a435-666432316262__photo.jpg",
+    "intro": "",
+    "order": 0
+  },
+  {
+    "slug": "priroda",
+    "title": "Природа",
+    "subtitle": "",
+    "image": "/images/tild3736-3964-4264-a433-653963326433__1646402505_1-sportis.jpg",
+    "intro": "",
+    "order": 1
+  },
+  {
+    "slug": "kultura",
+    "title": "Культура",
+    "subtitle": "",
+    "image": "/images/tild6337-6232-4437-b535-373830393465__da6a88095c0ea3dbae6d.jpg",
+    "intro": "",
+    "order": 2
+  },
+  {
+    "slug": "lichnosti",
+    "title": "Личности",
+    "subtitle": "",
+    "image": "/images/tild6339-3965-4238-b435-306638613461__noroot.png",
+    "intro": "",
+    "order": 3
+  },
+  {
+    "slug": "history",
+    "title": "История",
+    "subtitle": "",
+    "image": "/images/tild6235-6638-4766-b136-386234376263__image.png",
+    "intro": "",
+    "order": 4
+  },
+  {
+    "slug": "promichlinnost",
+    "title": "Промышленность",
+    "subtitle": "",
+    "image": "/images/tild6665-3865-4034-a330-656564613461__image.png",
+    "intro": "",
+    "order": 5
+  }
+]

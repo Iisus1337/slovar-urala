@@ -1,0 +1,537 @@
+/* ===================== Словарь Урала — тема заданий ===================== */
+/* Общий слой оформления для интерактивных заданий (public/exercises/*.html).
+   Подключается ссылкой из каждого файла задания и приводит его к палитре сайта:
+   малахит, медь, тёплая бумага, мягкие поверхности и скругления. */
+
+:root {
+  --sa-paper: #f6f4ee;
+  --sa-paper-soft: #fbf9f3;
+  --sa-surface: #ffffff;
+  --sa-surface-tint: #f2efe6;
+  --sa-ink: #101a15;
+  --sa-ink-soft: #3c4a43;
+  --sa-muted: #6c766f;
+  --sa-malachite: #0d4a37;
+  --sa-malachite-soft: #1b7a58;
+  --sa-emerald: #2f9d74;
+  --sa-copper: #a46f3c;
+  --sa-gold: #d9a154;
+  --sa-danger: #b4483c;
+  --sa-line: #e5dfd1;
+  --sa-line-strong: #d3cab6;
+  --sa-radius: 18px;
+  --sa-radius-lg: 24px;
+  --sa-radius-sm: 10px;
+  --sa-shadow-sm: 0 1px 2px rgba(9, 53, 39, 0.05), 0 10px 24px -18px rgba(9, 53, 39, 0.45);
+  --sa-shadow: 0 2px 4px rgba(9, 53, 39, 0.04), 0 28px 50px -34px rgba(9, 53, 39, 0.5);
+  --sa-font-serif: 'PT Serif', Georgia, 'Times New Roman', serif;
+  --sa-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background:
+    radial-gradient(900px 420px at 88% -10%, rgba(26, 107, 79, 0.08), transparent 66%),
+    radial-gradient(700px 380px at 0% 6%, rgba(164, 111, 60, 0.07), transparent 62%),
+    var(--sa-paper) !important;
+  color: var(--sa-ink-soft);
+  font-family: var(--sa-font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(13, 74, 55, 0.16);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--sa-font-serif);
+  color: var(--sa-ink);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: clamp(1.45rem, 1.1rem + 1.1vw, 2rem);
+}
+
+h2 {
+  font-size: clamp(1.2rem, 1rem + 0.6vw, 1.5rem);
+}
+
+h3,
+h4 {
+  font-family: var(--sa-font-sans);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-size: 1.05rem;
+}
+
+a {
+  color: var(--sa-malachite-soft);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(27, 122, 88, 0.3);
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+a:hover {
+  color: var(--sa-malachite);
+  border-bottom-color: var(--sa-malachite);
+}
+
+/* ------------------------------- поверхности ------------------------------ */
+
+.container,
+.tilda-adaptive-wrapper,
+.adaptive-container {
+  max-width: 940px;
+  margin: 0 auto;
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius-lg);
+  box-shadow: var(--sa-shadow);
+}
+
+.container {
+  padding: 28px;
+}
+
+.exercise,
+.task-block,
+.task-container,
+.question-block,
+.sentence-group,
+.form-group,
+.result-section,
+.explanation-section,
+.links-section,
+.qr-section {
+  border-radius: var(--sa-radius);
+}
+
+.exercise {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0 0 26px;
+}
+
+.task-description,
+.instructions,
+.hint,
+.task__descr {
+  background: var(--sa-surface-tint);
+  border: 1px solid var(--sa-line);
+  border-left: 3px solid var(--sa-copper);
+  border-radius: var(--sa-radius-sm);
+  padding: 16px 18px;
+  color: var(--sa-ink-soft);
+  margin: 0 0 24px;
+}
+
+/* Текст инструкций — по ширине, как в словарных статьях. */
+.task-description,
+.task-description p,
+.task-description li,
+.instructions,
+.instructions p,
+.explanation-section p,
+.links-section p,
+.result-section p {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
+
+.table-container {
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-surface);
+  box-shadow: var(--sa-shadow-sm);
+  overflow: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th {
+  background: var(--sa-surface-tint);
+  color: var(--sa-ink);
+  font-weight: 600;
+}
+
+th,
+td {
+  border-color: var(--sa-line) !important;
+}
+
+.cell,
+.center-cell {
+  border-color: var(--sa-line);
+}
+
+.cell {
+  border-radius: var(--sa-radius-sm);
+}
+
+.pair-item {
+  background: var(--sa-paper-soft);
+  border: 1px solid var(--sa-line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  color: var(--sa-ink-soft);
+}
+
+.image-card {
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  box-shadow: var(--sa-shadow-sm);
+  overflow: hidden;
+}
+
+.image-card img,
+.route-image img {
+  border-radius: var(--sa-radius-sm);
+}
+
+.qr-code {
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  box-shadow: var(--sa-shadow-sm);
+  padding: 14px;
+}
+
+/* --------------------------------- кнопки -------------------------------- */
+
+button,
+.btn,
+.check-btn,
+.reset-btn,
+.time-btn,
+input[type='button'],
+input[type='submit'] {
+  font-family: var(--sa-font-sans);
+  font-weight: 600;
+  font-size: 0.95rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+button:hover,
+.btn:hover,
+.check-btn:hover,
+.reset-btn:hover,
+.time-btn:hover,
+input[type='button']:hover,
+input[type='submit']:hover {
+  transform: translateY(-1px);
+}
+
+button:active,
+.check-btn:active,
+.reset-btn:active,
+.time-btn:active {
+  transform: translateY(0);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--sa-copper);
+  outline-offset: 3px;
+}
+
+.check-btn,
+input[type='submit'],
+button.primary {
+  background: linear-gradient(135deg, var(--sa-malachite-soft), var(--sa-malachite)) !important;
+  color: #f7fbf8 !important;
+  border-color: transparent !important;
+  box-shadow: 0 12px 24px -16px rgba(9, 53, 39, 0.8);
+  padding: 11px 22px;
+}
+
+.check-btn:hover,
+input[type='submit']:hover {
+  box-shadow: 0 18px 30px -18px rgba(9, 53, 39, 0.85);
+  filter: brightness(1.04);
+}
+
+.reset-btn,
+button.secondary {
+  background: transparent !important;
+  color: var(--sa-copper) !important;
+  border-color: var(--sa-line-strong) !important;
+  padding: 10px 20px;
+}
+
+.reset-btn:hover {
+  background: var(--sa-surface-tint) !important;
+  color: var(--sa-malachite) !important;
+}
+
+.time-btn {
+  background: var(--sa-surface-tint) !important;
+  color: var(--sa-ink-soft) !important;
+  border-color: var(--sa-line) !important;
+  padding: 8px 16px;
+  font-size: 0.88rem;
+}
+
+/* ---------------------------------- поля --------------------------------- */
+
+input[type='text'],
+input[type='email'],
+input[type='password'],
+input[type='number'],
+input[type='search'],
+input:not([type]),
+select,
+textarea,
+.answer-input,
+.sentence-input,
+.inline-input,
+.verb-input,
+.answer-select,
+.case-select,
+.word-select,
+.lex-select,
+.inline-select,
+.sentence-select,
+.verb-select,
+.name-input,
+.form-input,
+.input-field {
+  font-family: var(--sa-font-sans);
+  color: var(--sa-ink) !important;
+  background: var(--sa-surface) !important;
+  border: 1px solid var(--sa-line-strong) !important;
+  border-radius: var(--sa-radius-sm) !important;
+  box-shadow: inset 0 1px 2px rgba(9, 53, 39, 0.04);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+input[type='text'],
+input[type='email'],
+input[type='password'],
+input[type='number'],
+input[type='search'],
+textarea,
+.name-input,
+.form-input,
+.input-field,
+.answer-input {
+  padding: 9px 12px;
+}
+
+select,
+.verb-select,
+.answer-select,
+.case-select,
+.word-select,
+.lex-select,
+.inline-select,
+.sentence-select {
+  padding: 8px 10px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--sa-malachite-soft) !important;
+  box-shadow: 0 0 0 3px rgba(27, 122, 88, 0.14);
+  outline: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #97a09a;
+}
+
+.sentence-input,
+.inline-input,
+.verb-input {
+  border-bottom-width: 2px !important;
+  border-top: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-radius: 4px !important;
+  border-color: var(--sa-line-strong) !important;
+  background: var(--sa-paper-soft) !important;
+}
+
+/* -------------------------------- отклики -------------------------------- */
+
+.feedback {
+  border-radius: var(--sa-radius-sm);
+  border: 1px solid var(--sa-line);
+  background: var(--sa-surface-tint);
+  color: var(--sa-ink-soft);
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.feedback.correct,
+.feedback.success,
+.correct {
+  background: rgba(47, 157, 116, 0.12) !important;
+  border-color: rgba(47, 157, 116, 0.35) !important;
+  color: #14624a !important;
+}
+
+.feedback.incorrect,
+.feedback.error,
+.incorrect,
+.wrong {
+  background: rgba(180, 72, 60, 0.1) !important;
+  border-color: rgba(180, 72, 60, 0.3) !important;
+  color: #8f3a30 !important;
+}
+
+/* Плашки-бейджи в заданиях: медный тон вместо случайных розовых/синих. */
+[class*='badge'],
+[class*='chip'],
+[class*='pill'] {
+  color: #7a5330 !important;
+  background: rgba(164, 111, 60, 0.12) !important;
+  border: 1px solid rgba(164, 111, 60, 0.22) !important;
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.highlight-green {
+  background: rgba(47, 157, 116, 0.16) !important;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+.highlight-blue {
+  background: rgba(164, 111, 60, 0.14) !important;
+  border-bottom: 2px solid rgba(164, 111, 60, 0.45);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+.results,
+.result-section,
+.score {
+  background: var(--sa-surface-tint);
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  color: var(--sa-ink);
+}
+
+.score {
+  font-family: var(--sa-font-serif);
+  color: var(--sa-malachite);
+}
+
+.explanation-section,
+.links-section,
+.qr-section {
+  background: var(--sa-surface-tint);
+  border: 1px solid var(--sa-line);
+  padding: 20px 22px;
+}
+
+/* ---------------------------- встроенный режим ---------------------------- */
+/* В iframe на странице задания карточка-контейнер не нужна: задание должно
+   выглядеть частью страницы, а не отдельным окном. */
+
+.sa-embed body {
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.sa-embed .container,
+.sa-embed .tilda-adaptive-wrapper,
+.sa-embed .adaptive-container {
+  max-width: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.sa-embed .task-description {
+  background: var(--sa-surface-tint);
+}
+
+/* Единая типографика: в заданиях остались локальные Arial/Georgia. */
+body * {
+  font-family: var(--sa-font-sans) !important;
+}
+
+h1,
+ h2,
+ h1 *,
+ h2 * {
+  font-family: var(--sa-font-serif) !important;
+}
+
+pre,
+code,
+kbd,
+samp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+}
+
+/* ------------------------------- адаптив -------------------------------- */
+
+@media (max-width: 700px) {
+  body {
+    padding: 12px;
+    font-size: 15px;
+  }
+
+  .container {
+    padding: 18px;
+    border-radius: var(--sa-radius);
+  }
+
+  .task-description,
+  .instructions {
+    padding: 14px;
+  }
+
+  button,
+  .check-btn,
+  .reset-btn,
+  .time-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .table-container {
+    border-radius: var(--sa-radius-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

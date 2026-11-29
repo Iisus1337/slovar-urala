@@ -1,0 +1,114 @@
+'use client';
+
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  setDoc,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import { firebaseDb } from './firebase';
+
+export type ArticlePhoto = { src: string; alt?: string };
+
+export type ArticleMap = { lat: string; lng: string; title?: string };
+
+/** Статья, созданная или изменённая в конструкторе. */
+export type ArticleDoc = {
+  slug: string;
+  title: string;
+  subtitle?: string;
+  section: string;
+  photo?: ArticlePhoto;
+  video?: string;
+  map?: ArticleMap;
+  audio?: string;
+  body: string;
+  bodyHtml: string;
+  updatedAt: number;
+  updatedBy?: string;
+  isNew?: boolean;
+};
+
+/** Слаг для адреса статьи: новые живут в /statya/, существующие — по своему адресу. */
+export function articleHref(slug: string, isNew?: boolean): string {
+  return isNew ? `/statya/?slug=${encodeURIComponent(slug)}` : `/${slug}/`;
+}
+
+const TRANSLIT: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y',
+  к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f',
+  х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+/** Латиница для адреса статьи: «Малахит» → «malahit». */
+export function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .split('')
+    .map((char) => (TRANSLIT[char] !== undefined ? TRANSLIT[char] : char))
+    .join('')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+export async function fetchArticle(slug: string): Promise<ArticleDoc | null> {
+  const db = firebaseDb();
+  if (!db) return null;
+  const snapshot = await getDoc(doc(db, 'articles', slug));
+  return snapshot.exists() ? (snapshot.data() as ArticleDoc) : null;
+}
+
+export async function saveArticle(article: ArticleDoc): Promise<void> {
+  const db = firebaseDb();
+  if (!db) throw new Error('Firebase не настроен');
+  await setDoc(doc(db, 'articles', article.slug), article);
+}
+
+export async function deleteArticle(slug: string): Promise<void> {
+  const db = firebaseDb();
+  if (!db) throw new Error('Firebase не настроен');
+  await deleteDoc(doc(db, 'articles', slug));
+}
+
+/** Одноразовая выборка статей конструктора — дешевле подписки для списков. */
+export async function listArticlesOnce(): Promise<ArticleDoc[]> {
+  const db = firebaseDb();
+  if (!db) return [];
+  const snapshot = await getDocs(collection(db, 'articles'));
+  return snapshot.docs.map((item) => item.data() as ArticleDoc);
+}
+
+/** Все статьи конструктора: нужны и списку раздела, и поиску, и редакции. */
+export function subscribeArticles(next: (items: ArticleDoc[]) => void, error?: () => void): Unsubscribe {
+  const db = firebaseDb();
+  if (!db) {
+    next([]);
+    return () => {};
+  }
+  return onSnapshot(
+    collection(db, 'articles'),
+    (snapshot) => {
+      const items = snapshot.docs.map((item) => item.data() as ArticleDoc);
+      next(items.sort((a, b) => a.title.localeCompare(b.title, 'ru')));
+    },
+    () => error?.(),
+  );
+}
+
+export function articleErrorText(error: unknown, fallback: string): string {
+  const code = (error as { code?: string } | null)?.code ?? '';
+  if (code.includes('permission-denied')) {
+    return 'Нет прав на сохранение: проверьте, что вы вошли как контент-менеджер и правила Firestore опубликованы.';
+  }
+  if (code.includes('unauthenticated')) return 'Сессия истекла — войдите заново.';
+  if (code.includes('unavailable')) return 'Нет связи с базой данных. Проверьте интернет.';
+  if (code.includes('invalid-argument')) return 'Слишком большой текст или фото: попробуйте уменьшить материал.';
+  return fallback;
+}

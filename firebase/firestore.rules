@@ -1,0 +1,81 @@
+rules_version = '2';
+
+// «Словарь Урала»: пользовательские данные, статьи конструктора и роли.
+// Опубликуйте правила в консоли Firebase: Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function roleOf(userId) {
+      return exists(/databases/$(database)/documents/roles/$(userId))
+        ? get(/databases/$(database)/documents/roles/$(userId)).data.role
+        : '';
+    }
+
+    function isAdmin() {
+      return signedIn() && roleOf(request.auth.uid) == 'admin';
+    }
+
+    function canEditArticles() {
+      return signedIn() && (roleOf(request.auth.uid) == 'admin' || roleOf(request.auth.uid) == 'editor');
+    }
+
+    // Статьи, созданные и изменённые в конструкторе. Читать может любой,
+    // писать — только контент-менеджер или администратор.
+    match /articles/{slug} {
+      allow read: if true;
+      allow create, update, delete: if canEditArticles() && request.resource.data.slug == slug;
+    }
+
+    // Роли: admin / editor.
+    match /roles/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        || (isOwner(userId)
+            && request.resource.data.role == 'editor'
+            && exists(/databases/$(database)/documents/invites/$(request.auth.token.email.lower()))
+            && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.role == 'editor');
+      allow update, delete: if isAdmin();
+    }
+
+    // Приглашения контент-менеджеров: админ создаёт по почте, приглашённый
+    // забирает своё приглашение при первом входе.
+    match /invites/{email} {
+      allow get: if isAdmin() || (signedIn() && request.auth.token.email.lower() == email);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && request.auth.token.email.lower() == email);
+    }
+
+    // Личные данные: избранное и пройденные задания.
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId);
+
+      match /favorites/{slug} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && request.resource.data.slug == slug;
+      }
+
+      match /progress/{slug} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && request.resource.data.slug == slug;
+      }
+
+      match /{rest=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

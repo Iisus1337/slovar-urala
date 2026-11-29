@@ -1,0 +1,69 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/components/AuthProvider';
+import type { Section } from '@/lib/content';
+
+export default function MobileNav({ sections }: { sections: Section[] }) {
+  const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`burger${open ? ' is-open' : ''}`}
+        aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span />
+        <span />
+        <span />
+      </button>
+
+      {open && (
+        <div className="mobile-menu">
+          <nav>
+            <Link href="/" onClick={() => setOpen(false)}>
+              Главная
+            </Link>
+            <p className="mobile-menu__label">Разделы</p>
+            {sections.map((s) => (
+              <Link key={s.slug} href={`/${s.slug}/`} onClick={() => setOpen(false)}>
+                {s.title}
+              </Link>
+            ))}
+            <p className="mobile-menu__label">Материалы</p>
+            <Link href="/predislovie/" onClick={() => setOpen(false)}>
+              Предисловие
+            </Link>
+            <Link href="/kak-polzovatca-slovar/" onClick={() => setOpen(false)}>
+              Как пользоваться словарём
+            </Link>
+            <Link href="/spisok-sokr/" onClick={() => setOpen(false)}>
+              Список сокращений
+            </Link>
+            <Link href="/grammatica/" onClick={() => setOpen(false)}>
+              Задания
+            </Link>
+            <Link href="/poisk/" onClick={() => setOpen(false)}>
+              Поиск
+            </Link>
+            <Link href={user ? '/kabinet/' : '/vhod/'} onClick={() => setOpen(false)}>
+              {user ? 'Личный кабинет' : 'Войти в аккаунт'}
+            </Link>
+          </nav>
+        </div>
+      )}
+    </>
+  );
+}

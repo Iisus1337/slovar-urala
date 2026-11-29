@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+.cache/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+
+# Локальные ключи: на Netlify задаются в Environment variables
+.env
+.env.local
+.env*.local
+
+# Служебные папки инструментов
+.freebuff/
+threads/
+*.log

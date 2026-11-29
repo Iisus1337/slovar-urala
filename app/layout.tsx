@@ -1,0 +1,131 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Inter, PT_Serif } from 'next/font/google';
+import AccountNav from '@/components/AccountNav';
+import AuthProvider from '@/components/AuthProvider';
+import MobileNav from '@/components/MobileNav';
+import { getSections } from '@/lib/content';
+import './globals.css';
+
+const serif = PT_Serif({
+  subsets: ['cyrillic', 'latin'],
+  weight: ['400', '700'],
+  variable: '--font-pt-serif',
+  display: 'swap',
+});
+
+const sans = Inter({
+  subsets: ['cyrillic', 'latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const description =
+  'Лингворегионоведческий словарь Урала: лексика, отражающая историю, культуру, географию, природу и промышленность Уральского региона.';
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://slovar-urala.ru'),
+  title: {
+    default: 'Словарь Урала — лингворегионоведческий словарь',
+    template: '%s — Словарь Урала',
+  },
+  description,
+  openGraph: {
+    type: 'website',
+    siteName: 'Словарь Урала',
+    title: 'Словарь Урала',
+    description,
+    locale: 'ru_RU',
+  },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const sections = getSections();
+
+  return (
+    <html lang="ru" className={`${serif.variable} ${sans.variable}`}>
+      <body>
+        <AuthProvider>
+          <header className="site-header">
+          <div className="container site-header__inner">
+            <Link href="/" className="brand" aria-label="Словарь Урала — на главную">
+              <span className="brand__mark" aria-hidden>
+                У
+              </span>
+              <span className="brand__text">
+                <span className="brand__title">Словарь Урала</span>
+                <span className="brand__sub">Лингворегионоведческий словарь</span>
+              </span>
+            </Link>
+
+            <nav className="nav" aria-label="Основная навигация">
+              <Link href="/#sections" className="nav__link">
+                Разделы
+              </Link>
+              <Link href="/predislovie/" className="nav__link">
+                Предисловие
+              </Link>
+              <Link href="/grammatica/" className="nav__link">
+                Задания
+              </Link>
+              <Link href="/poisk/" className="nav__search">
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden>
+                  <circle cx="6.5" cy="6.5" r="4.75" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M10.2 10.2 13.5 13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+                Найти слово
+              </Link>
+              <AccountNav />
+            </nav>
+
+            <MobileNav sections={sections} />
+          </div>
+        </header>
+
+        {children}
+
+        <footer className="site-footer">
+          <div className="container">
+            <div className="site-footer__grid">
+              <div>
+                <h3>Словарь Урала</h3>
+                <p>
+                  Лингворегионоведческий словарь, содержащий лексику, отражающую исторические и культурные
+                  реалии Уральского региона.
+                </p>
+                <p>
+                  Авторы: А. А. Евтюгина, М. А. Безрукова, И. С. Жаугаштина, Е. В. Кондюрина.
+                </p>
+              </div>
+
+              <div className="site-footer__col">
+                <p className="site-footer__label">Разделы</p>
+                {sections.map((section) => (
+                  <Link key={section.slug} href={`/${section.slug}/`}>
+                    {section.title}
+                  </Link>
+                ))}
+              </div>
+
+              <div className="site-footer__col">
+                <p className="site-footer__label">Материалы</p>
+                <Link href="/predislovie/">Предисловие</Link>
+                <Link href="/kak-polzovatca-slovar/">Как пользоваться словарём</Link>
+                <Link href="/spisok-sokr/">Список сокращений</Link>
+                <Link href="/grammatica/">Задания по грамматике</Link>
+                <Link href="/leksika/">Задания по лексике</Link>
+                <Link href="/razrabotanie_uroki/">Разработанные уроки</Link>
+              </div>
+            </div>
+
+            <div className="site-footer__bottom">
+              <span>© Российский государственный профессионально-педагогический университет</span>
+              <span>Разработчик электронной версии: Д. М. Голиков</span>
+            </div>
+            </div>
+          </footer>
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}

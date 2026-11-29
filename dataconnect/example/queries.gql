@@ -1,0 +1,79 @@
+mutation CreateCategory @auth(level: PUBLIC, insecureReason: "Publicly accessible categories") {
+  category_insert(data: { name: "Technology", description: "All things tech", iconUrl: "http://example.com/tech.png" })
+}
+
+mutation CreateArticle($categoryId: UUID!, $title: String!, $content: String!, $audio: String!, $image: String!) @auth(level: PUBLIC, insecureReason: "Public articles") {
+  article_insert(data: { categoryId: $categoryId, title: $title, content: $content, audioUrl: $audio, imageUrl: $image })
+}
+
+mutation CreateLesson($title: String!, $content: String!, $order: Int) @auth(level: PUBLIC, insecureReason: "Public lesson content") {
+  lesson_insert(data: { title: $title, content: $content, orderIndex: $order })
+}
+
+mutation CreateExercise($lessonId: UUID!, $question: String!, $answer: String!, $type: String!) @auth(level: PUBLIC, insecureReason: "Public exercises") {
+  exercise_insert(data: { lessonId: $lessonId, question: $question, correctAnswer: $answer, type: $type })
+}
+
+mutation CreateProgress($lessonId: UUID!, $score: Int) @auth(level: USER) {
+  userProgress_insert(data: { userId_expr: "auth.uid", lessonId: $lessonId, isCompleted: true, score: $score })
+}
+
+mutation UpdateCategory($id: UUID!, $name: String!) @auth(level: PUBLIC, insecureReason: "Public update") {
+  category_update(id: $id, data: { name: $name })
+}
+
+mutation UpdateArticle($id: UUID!, $title: String!) @auth(level: PUBLIC, insecureReason: "Public update") {
+  article_update(id: $id, data: { title: $title })
+}
+
+mutation UpdateLesson($id: UUID!, $title: String!) @auth(level: PUBLIC, insecureReason: "Public update") {
+  lesson_update(id: $id, data: { title: $title })
+}
+
+mutation UpdateExercise($id: UUID!, $question: String!) @auth(level: PUBLIC, insecureReason: "Public update") {
+  exercise_update(id: $id, data: { question: $question })
+}
+
+mutation UpdateProgress($id: UUID!, $score: Int) @auth(level: USER) {
+  userProgress_update(id: $id, data: { score: $score })
+}
+
+mutation DeleteCategory($id: UUID!) @auth(level: PUBLIC, insecureReason: "Public delete") {
+  category_delete(id: $id)
+}
+
+mutation DeleteArticle($id: UUID!) @auth(level: PUBLIC, insecureReason: "Public delete") {
+  article_delete(id: $id)
+}
+
+mutation DeleteLesson($id: UUID!) @auth(level: PUBLIC, insecureReason: "Public delete") {
+  lesson_delete(id: $id)
+}
+
+mutation DeleteExercise($id: UUID!) @auth(level: PUBLIC, insecureReason: "Public delete") {
+  exercise_delete(id: $id)
+}
+
+mutation DeleteProgress($id: UUID!) @auth(level: USER) {
+  userProgress_delete(id: $id)
+}
+
+query GetCategory($id: UUID!) @auth(level: PUBLIC, insecureReason: "Public read") {
+  category(id: $id) { name description }
+}
+
+query ListArticles @auth(level: PUBLIC, insecureReason: "Public read") {
+  articles { title content }
+}
+
+query ListLessons @auth(level: PUBLIC, insecureReason: "Public read") {
+  lessons(orderBy: [{ orderIndex: ASC }]) { title content }
+}
+
+query ListExercises($lessonId: UUID!) @auth(level: PUBLIC, insecureReason: "Public read") {
+  exercises(where: { lessonId: { eq: $lessonId } }) { question correctAnswer }
+}
+
+query MyProgress @auth(level: USER) {
+  userProgresses(where: { userId: { eq_expr: "auth.uid" } }) { score isCompleted lesson { title } }
+}
