@@ -4,8 +4,7 @@
 6 тематических разделов, 6 текстовых страниц и 56 интерактивных заданий.
 
 Стек: **Next.js 15 (App Router) + React 19 + TypeScript**, статическая генерация (`output: 'export'`).
-Сборка — обычные HTML/CSS/JS, хостинг — любой статический (Cloudflare Pages/Workers, Netlify, Vercel,
-nginx, GitHub Pages).
+Сборка — обычные HTML/CSS/JS, хостинг — Cloudflare Pages (статика из `out/`).
 
 ## Команды
 
@@ -14,6 +13,38 @@ npm install
 npm run dev      # локальная разработка, http://localhost:3000
 npm run build    # сборка статики в папку out/
 npm start        # локальный просмотр собранной версии
+```
+
+## Публикация: Cloudflare Pages
+
+Сайт раздаётся как статика, сервер не нужен: аккаунты и правки статей работают через Firebase
+прямо из браузера.
+
+Первый деплой через Git:
+
+1. Cloudflare Dashboard → Workers & Pages → Create application → Pages → Connect to Git,
+   репозиторий `Iisus1337/slovar-urala`, ветка `main`.
+2. Build command `npm run build`, Build output directory `out`,
+   переменная окружения `NODE_VERSION = 20`.
+3. Deploy — сайт откроется на `https://slovar-urala.pages.dev`.
+
+Ручной деплой из папки проекта (один раз `npx wrangler login`):
+
+```bash
+npm run build
+npm run deploy
+```
+
+Лимиты бесплатного плана Pages: неограниченный трафик, 20 000 файлов на сайт, 25 МиБ на файл.
+`npm run build` проверяет размер (`scripts/check-public-size.mjs`) и падает с понятной ошибкой,
+если какой-то файл больше лимита.
+
+Фоновое видео главной хранится сжатым: 720p, без звука, ~16 МБ (исходник 1920×800 — 44 МБ,
+не проходил лимит 25 МиБ). `npm run fetch-media` снова скачает исходник, поэтому после него:
+
+```bash
+npm i --no-save ffmpeg-static
+npm run compress-hero
 ```
 
 ## Как добавить новую словарную статью
@@ -102,12 +133,13 @@ content/
 public/
   images/             изображения в полном размере (скачаны с Tilda, 151 МБ)
   audio/              озвучка статей, .m4a (497 файлов, 50 МБ)
-  video/hero.mp4      фоновое видео главной страницы (44 МБ)
+  video/hero.mp4      фоновое видео главной страницы (16 МБ, 720p без звука)
   exercises/          интерактивные задания (HTML)
 scripts/
   import.mjs          повторный импорт с Tilda (если нужно перечитать источник)
   fetch-all.mjs       скачивание страниц Tilda в .cache/
   fetch-images.mjs    скачивание изображений
+  compress-hero.mjs   пересжатие фонового видео под лимит Cloudflare
 ```
 
 ## Про перенос с Tilda

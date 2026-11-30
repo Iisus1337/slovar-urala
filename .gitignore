@@ -6,7 +6,7 @@ next-env.d.ts
 *.tsbuildinfo
 .DS_Store
 
-# Локальные ключи: на Netlify задаются в Environment variables
+# Локальные ключи: на проде задаются в переменных окружения хостинга
 .env
 .env.local
 .env*.local

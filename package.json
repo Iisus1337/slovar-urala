@@ -6,11 +6,12 @@
     "build": "next build",
     "start": "node scripts/serve-static.mjs 3000",
     "import": "node scripts/import.mjs",
-    "prebuild": "node scripts/build-search-index.mjs && node scripts/build-articles-index.mjs",
+    "prebuild": "node scripts/build-search-index.mjs && node scripts/build-articles-index.mjs && node scripts/check-public-size.mjs",
     "fetch-media": "node scripts/fetch-media.mjs",
     "fetch-images": "node scripts/fetch-images-full.mjs",
     "articles": "node scripts/build-articles-index.mjs",
-    "deploy": "npx --yes netlify-cli deploy --dir out --prod"
+    "compress-hero": "node scripts/compress-hero.mjs",
+    "deploy": "npx --yes wrangler pages deploy out --project-name slovar-urala --branch main"
   },
   "keywords": [],
   "author": "",
