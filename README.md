@@ -26,7 +26,14 @@ npm start        # локальный просмотр собранной вер
    репозиторий `Iisus1337/slovar-urala`, ветка `main`.
 2. Build command `npm run build`, Build output directory `out`,
    переменная окружения `NODE_VERSION = 20`.
-3. Deploy — сайт откроется на `https://slovar-urala.pages.dev`.
+3. Если в настройках есть поле **Deploy command** (страница «Workers Builds»),
+   замените значение по умолчанию `npx wrangler deploy` на
+   `npx wrangler pages deploy out --project-name slovar-urala --branch main`.
+   Иначе деплой упадёт с ошибкой
+   `Missing entry-point to Worker script or to assets directory`: `wrangler deploy`
+   собирает Worker, а не статику Pages. Это поле правится в
+   Settings → Build (Edit configuration) и вступает в силу после Retry deployment.
+4. Deploy — сайт откроется на `https://slovar-urala.pages.dev`.
 
 Ручной деплой из папки проекта (один раз `npx wrangler login`):
 
