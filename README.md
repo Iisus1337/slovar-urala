@@ -15,30 +15,25 @@ npm run build    # сборка статики в папку out/
 npm start        # локальный просмотр собранной версии
 ```
 
-## Публикация: Cloudflare Pages
+## Публикация: Cloudflare Workers (статика)
 
-Сайт раздаётся как статика, сервер не нужен: аккаунты и правки статей работают через Firebase
-прямо из браузера.
+Сайт раздаётся как статика из `out/` через Workers Static Assets, сервер не нужен: аккаунты
+и правки статей работают через Firebase прямо из браузера.
 
-Первый деплой через Git:
+Проект `slovar-urala` в Cloudflare — это Worker, подключённый к GitHub. В `wrangler.toml`
+указана папка `out/` как каталог статических ассетов, поэтому `wrangler deploy` загружает
+готовый сайт без Worker-скрипта.
 
-1. Cloudflare Dashboard → Workers & Pages → Create application → Pages → Connect to Git,
-   репозиторий `Iisus1337/slovar-urala`, ветка `main`.
-2. Build command `npm run build`, Build output directory `out`,
-   переменная окружения `NODE_VERSION = 20`.
-3. Если в настройках есть поле **Deploy command** (страница «Workers Builds»),
-   замените значение по умолчанию `npx wrangler deploy` на
-   `npx wrangler pages deploy out --project-name slovar-urala --branch main`.
-   Иначе деплой упадёт с ошибкой
-   `Missing entry-point to Worker script or to assets directory`: `wrangler deploy`
-   собирает Worker, а не статику Pages. Это поле правится в
-   Settings → Build (Edit configuration) и вступает в силу после Retry deployment.
-   Конфигурация Pages не поддерживает `account_id` в `wrangler.toml`, поэтому аккаунт
-   нужно передать переменной окружения: в Pages → Settings → Environment variables добавьте
-   `CLOUDFLARE_ACCOUNT_ID = c322c5a3c262540a7af04116ca249a0d` (для Production и Preview).
-   Тогда wrangler не обращается к `/memberships` и не требует права `User Details: Read`
-   у токена. Для ручного деплоя эту переменную задайте в терминале перед `npm run deploy`.
-4. Deploy — сайт откроется на `https://slovar-urala.pages.dev`.
+Настройки Git-сборки в Cloudflare:
+
+- **Build command:** `npm run build`
+- **Deploy command:** `npm run deploy`
+- **Root directory:** `/`
+- **API token:** токен с правом `Workers Scripts: Edit` (подойдёт токен `Workers Builds`)
+- **Build variables:** `CLOUDFLARE_ACCOUNT_ID = c322c5a3c262540a7af04116ca249a0d`
+
+После деплоя сайт доступен на `https://slovar-urala.dragogogo999.workers.dev`
+(включите workers.dev в разделе Domains) или на подключённом домене.
 
 Ручной деплой из папки проекта (один раз `npx wrangler login`):
 
@@ -47,7 +42,8 @@ npm run build
 npm run deploy
 ```
 
-Лимиты бесплатного плана Pages: неограниченный трафик, 20 000 файлов на сайт, 25 МиБ на файл.
+Лимиты бесплатного плана Workers: 20 000 файлов на версию, 25 МиБ на файл. Запросы
+к статическим ассетам не тарифицируются как запросы Worker.
 `npm run build` проверяет размер (`scripts/check-public-size.mjs`) и падает с понятной ошибкой,
 если какой-то файл больше лимита.
 

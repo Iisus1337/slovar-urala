@@ -1,4 +1,8 @@
-# Cloudflare Pages: статика из out/, конфигурация берётся при деплое
+# Cloudflare Workers: статика из out/
 name = "slovar-urala"
-pages_build_output_dir = "out"
 compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./out"
+not_found_handling = "404-page"
+html_handling = "force-trailing-slash"

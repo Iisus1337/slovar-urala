@@ -11,7 +11,7 @@
     "fetch-images": "node scripts/fetch-images-full.mjs",
     "articles": "node scripts/build-articles-index.mjs",
     "compress-hero": "node scripts/compress-hero.mjs",
-    "deploy": "npx --yes wrangler pages deploy out --project-name slovar-urala --branch main"
+    "deploy": "npx --yes wrangler deploy"
   },
   "keywords": [],
   "author": "",
