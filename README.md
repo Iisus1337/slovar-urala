@@ -33,9 +33,11 @@ npm start        # локальный просмотр собранной вер
    `Missing entry-point to Worker script or to assets directory`: `wrangler deploy`
    собирает Worker, а не статику Pages. Это поле правится в
    Settings → Build (Edit configuration) и вступает в силу после Retry deployment.
-   В `wrangler.toml` указан `account_id`, поэтому wrangler не обращается к `/memberships`
-   и не требует права `User Details: Read` у токена. Если токен всё равно не принимается,
-   добавьте в Environment variables переменную `CLOUDFLARE_ACCOUNT_ID = c322c5a3c262540a7af04116ca249a0d`.
+   Конфигурация Pages не поддерживает `account_id` в `wrangler.toml`, поэтому аккаунт
+   нужно передать переменной окружения: в Pages → Settings → Environment variables добавьте
+   `CLOUDFLARE_ACCOUNT_ID = c322c5a3c262540a7af04116ca249a0d` (для Production и Preview).
+   Тогда wrangler не обращается к `/memberships` и не требует права `User Details: Read`
+   у токена. Для ручного деплоя эту переменную задайте в терминале перед `npm run deploy`.
 4. Deploy — сайт откроется на `https://slovar-urala.pages.dev`.
 
 Ручной деплой из папки проекта (один раз `npx wrangler login`):

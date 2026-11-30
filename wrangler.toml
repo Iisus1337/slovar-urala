@@ -1,5 +1,4 @@
 # Cloudflare Pages: статика из out/, конфигурация берётся при деплое
 name = "slovar-urala"
-account_id = "c322c5a3c262540a7af04116ca249a0d"
 pages_build_output_dir = "out"
 compatibility_date = "2025-09-01"
