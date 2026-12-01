@@ -35,9 +35,10 @@ const ACCOUNT_ID = 'c322c5a3c262540a7af04116ca249a0d';
 const API = 'https://api.cloudflare.com/client/v4';
 
 async function main() {
+  let raw;
   let token;
   try {
-    token = (await fs.readFile('.cf-token', 'utf8')).trim();
+    raw = await fs.readFile('.cf-token', 'utf8');
   } catch {
     console.error(
       'Нет файла .cf-token. Создайте токен на dash.cloudflare.com/profile/api-tokens\n' +
@@ -45,6 +46,14 @@ async function main() {
     );
     process.exit(1);
   }
+  // Файл может содержать как чистый токен, так и строку из .env:
+  // CLOUDFLARE_API_TOKEN=..., "..." или Bearer ....
+  token = raw
+    .trim()
+    .replace(/^Bearer\s+/i, '')
+    .replace(/^[A-Za-z0-9_]*\s*=\s*/, '')
+    .replace(/^["'`]|["'`]$/g, '')
+    .trim();
   if (!token) {
     console.error('.cf-token пустой.');
     process.exit(1);
