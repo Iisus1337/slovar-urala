@@ -11,6 +11,9 @@ next-env.d.ts
 .env.local
 .env*.local
 
+# Токен Cloudflare для настройки DNS — только локально, никогда в коммит
+.cf-token
+
 # Служебные папки инструментов
 .freebuff/
 threads/
