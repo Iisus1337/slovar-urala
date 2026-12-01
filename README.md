@@ -4,7 +4,7 @@
 6 тематических разделов, 6 текстовых страниц и 56 интерактивных заданий.
 
 Стек: **Next.js 15 (App Router) + React 19 + TypeScript**, статическая генерация (`output: 'export'`).
-Сборка — обычные HTML/CSS/JS, хостинг — Cloudflare Pages (статика из `out/`).
+Сборка — обычные HTML/CSS/JS, хостинг — GitHub Pages (статика из `out/`, домен `slovar-urala.ru`).
 
 ## Команды
 
@@ -15,37 +15,41 @@ npm run build    # сборка статики в папку out/
 npm start        # локальный просмотр собранной версии
 ```
 
-## Публикация: Cloudflare Workers (статика)
+## Публикация: GitHub Pages (статика)
 
-Сайт раздаётся как статика из `out/` через Workers Static Assets, сервер не нужен: аккаунты
-и правки статей работают через Firebase прямо из браузера.
+Сайт раздаётся как статика из `out/`, сервер не нужен: аккаунты и правки статей работают
+через Firebase прямо из браузера.
 
-Проект `slovar-urala` в Cloudflare — это Worker, подключённый к GitHub. В `wrangler.toml`
-указана папка `out/` как каталог статических ассетов, поэтому `wrangler deploy` загружает
-готовый сайт без Worker-скрипта.
+**Сайт нельзя раздавать через Cloudflare.** Российское оборудование ТСПУ обрывает
+TLS-соединения с ECH (Cloudflare включает его по умолчанию с ноября 2024) и с июня 2025
+обрезает ответы с адресов Cloudflare первыми ~16 КБ. Поэтому домен указывает на GitHub Pages
+напрямую, без прокси, и `slovar-urala.ru` открывается в РФ без VPN.
 
-Настройки Git-сборки в Cloudflare:
+Публикация автоматическая: `.github/workflows/pages.yml` собирает сайт и выкладывает его
+при каждом пуше в `main`. Настройки репозитория:
 
-- **Build command:** `npm run build`
-- **Deploy command:** `npm run deploy`
-- **Root directory:** `/`
-- **API token:** токен с правом `Workers Scripts: Edit` (подойдёт токен `Workers Builds`)
-- **Build variables:** `CLOUDFLARE_ACCOUNT_ID = c322c5a3c262540a7af04116ca249a0d`
+- **Settings → Pages → Source:** `GitHub Actions`
+- **Custom domain:** `slovar-urala.ru` (продублирован в `public/CNAME`)
+- **Enforce HTTPS:** включён, сертификат Let's Encrypt выпускает GitHub
 
-После деплоя сайт доступен на `https://slovar-urala.dragogogo999.workers.dev`
-(включите workers.dev в разделе Domains) или на подключённом домене.
+DNS (в Cloudflare, записи **DNS only** — серое облако, прокси включён быть не должен):
 
-Ручной деплой из папки проекта (один раз `npx wrangler login`):
+- `A @` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+- `CNAME www` → `iisus1337.github.io`
+- Custom Domains воркера `slovar-urala` для этих имён удалены
+
+Секреты сборки (`NEXT_PUBLIC_*`) лежат в Settings → Secrets and variables → Actions;
+`npm run build` подставляет их в бандл, поэтому `.env.local` в репозитории не нужен.
+
+Локальная проверка продакшен-сборки:
 
 ```bash
 npm run build
-npm run deploy
+npm start
 ```
 
-Лимиты бесплатного плана Workers: 20 000 файлов на версию, 25 МиБ на файл. Запросы
-к статическим ассетам не тарифицируются как запросы Worker.
-`npm run build` проверяет размер (`scripts/check-public-size.mjs`) и падает с понятной ошибкой,
-если какой-то файл больше лимита.
+`npm run build` проверяет размер файлов (`scripts/check-public-size.mjs`) и падает с понятной
+ошибкой, если какой-то файл больше лимита.
 
 Фоновое видео главной хранится сжатым: 720p, без звука, ~16 МБ (исходник 1920×800 — 44 МБ,
 не проходил лимит 25 МиБ). `npm run fetch-media` снова скачает исходник, поэтому после него:

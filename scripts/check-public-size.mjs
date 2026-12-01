@@ -1,6 +1,7 @@
 /**
- * Cloudflare Pages не принимает файлы больше 25 МиБ.
- * Проверяем public/ до сборки, чтобы деплой не падал с непонятной ошибкой.
+ * Бюджет проекта — 25 МиБ на файл (лимит GitHub Pages выше, но тяжёлые файлы
+ * медленно отдаются посетителям). Проверяем public/ до сборки, чтобы деплой
+ * не падал с непонятной ошибкой.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -27,7 +28,7 @@ for (const file of files) {
 }
 
 if (tooBig.length) {
-  console.error('\nФайлы больше 25 МиБ — Cloudflare Pages их не примет:');
+  console.error('\nФайлы больше 25 МиБ — превышают бюджет проекта:');
   for (const [file, size] of tooBig) {
     console.error(`  ${file} — ${(size / 1048576).toFixed(1)} МБ`);
   }
@@ -38,5 +39,5 @@ if (tooBig.length) {
 console.log(
   `public/: ${files.length} файлов, ${(total / 1048576).toFixed(1)} МБ, максимум ${(
     Math.max(...(await Promise.all(files.map(async (f) => (await fs.stat(f)).size)))) / 1048576
-  ).toFixed(1)} МБ — в лимит Cloudflare (25 МиБ на файл) укладывается`,
+  ).toFixed(1)} МБ — в бюджет 25 МиБ на файл укладывается`,
 );
