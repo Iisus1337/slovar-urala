@@ -38,6 +38,12 @@ DNS (в Cloudflare, записи **DNS only** — серое облако, пр�
 - `CNAME www` → `iisus1337.github.io`
 - Custom Domains воркера `slovar-urala` для этих имён удалены
 
+Переключить записи скриптом (токен берётся из локального `.cf-token`):
+
+```bash
+node scripts/setup-cloudflare-dns.mjs
+```
+
 Секреты сборки (`NEXT_PUBLIC_*`) лежат в Settings → Secrets and variables → Actions;
 `npm run build` подставляет их в бандл, поэтому `.env.local` в репозитории не нужен.
 
