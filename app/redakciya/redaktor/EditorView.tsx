@@ -9,6 +9,7 @@ import { useAuth } from '@/components/AuthProvider';
 import FirebaseSetupNotice from '@/components/FirebaseSetupNotice';
 import { MapBlock, VideoBlock } from '@/components/MediaBlocks';
 import PhotoDropzone from '@/components/PhotoDropzone';
+import { useAccess } from '@/components/AccessProvider';
 import {
   articleErrorText,
   articleHref,
@@ -20,7 +21,6 @@ import {
   type ArticleDoc,
 } from '@/lib/articles';
 import { markdownToHtml } from '@/lib/markdown';
-import { ensureRole, type Role } from '@/lib/roles';
 
 type SectionOption = { slug: string; title: string };
 
@@ -64,9 +64,8 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
   const slugParam = search.get('slug') ?? '';
   const isNewParam = search.get('new') === '1';
 
-  const { user, ready, configured } = useAuth();
-  const [role, setRole] = useState<Role | null>(null);
-  const [roleReady, setRoleReady] = useState(false);
+  const { user, configured } = useAuth();
+  const { ready: accessReady, can } = useAccess();
   const [form, setForm] = useState<Form>(EMPTY);
   const [slug, setSlug] = useState(slugParam);
   const [isNew, setIsNew] = useState(isNewParam || !slugParam);
@@ -113,28 +112,9 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
     });
   };
 
-  useEffect(() => {
-    if (!user) {
-      setRoleReady(ready);
-      return;
-    }
-    let alive = true;
-    ensureRole(user.uid, user.email)
-      .then((value) => {
-        if (alive) setRole(value);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (alive) setRoleReady(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [user, ready]);
-
   // Загружаем статью: сначала версию из конструктора, затем исходную из файлов.
   useEffect(() => {
-    if (!roleReady) return;
+    if (!accessReady) return;
     if (isNewParam || !slugParam) {
       setForm({ ...EMPTY, section: sections[0]?.slug ?? '' });
       setSlug('');
@@ -181,12 +161,12 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roleReady, slugParam, isNewParam]);
+  }, [accessReady, slugParam, isNewParam]);
 
   const previewHtml = useMemo(() => markdownToHtml(form.body), [form.body]);
   const previewAudio = normalizeAudioUrl(form.audio);
   const previewPoint = parseCoords(form.coords);
-  const allowed = role === 'admin' || role === 'editor';
+  const allowed = can('edit_articles');
 
   const onSave = async () => {
     if (!user) return;
@@ -274,7 +254,7 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
     );
   }
 
-  if (!roleReady) {
+  if (!accessReady) {
     return (
       <main className="cabinet">
         <div className="container cabinet__container">

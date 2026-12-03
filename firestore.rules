@@ -1,18 +1,115 @@
-rules_version='2'
+rules_version = '2';
 
+// «Словарь Урала»: профили и роли, пользовательские данные, статьи конструктора.
+// firebase.json публикует именно этот файл (firestore.rules).
+// Публикация: firebase deploy --only firestore:rules или консоль Firebase.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    // Роль из нового профиля users/{uid}. Пусто, если профиля ещё нет.
+    function profileRole() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) && 'role' in get(path).data ? get(path).data.role : '';
+    }
+
+    // Старые роли roles/{uid}: admin / editor. Нужны на переходный период.
+    function legacyRole() {
+      let path = /databases/$(database)/documents/roles/$(request.auth.uid);
+      return exists(path) && 'role' in get(path).data ? get(path).data.role : '';
+    }
+
+    function isAdmin() {
+      return signedIn() && (profileRole() == 'admin' || legacyRole() == 'admin');
+    }
+
+    // Контент-менеджер и администратор; legacy editor — прежнее имя роли.
+    function isManager() {
+      let p = profileRole();
+      let l = legacyRole();
+      return signedIn()
+        && (p == 'admin' || p == 'content_manager'
+            || l == 'admin' || l == 'content_manager' || l == 'editor');
+    }
+
+    // Профиль пользователя: читать может владелец и администратор, список — админ.
+    // Роль назначается только администратором, владелец её не меняет.
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(
+            ['role', 'email', 'emailLower', 'name', 'nameLower', 'createdAt', 'updatedAt'])
+        && request.resource.data.role == 'student'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email is string;
+
+      allow update: if isOwner(userId)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email;
+
+      allow update: if isAdmin()
+        && request.resource.data.role in ['student', 'teacher', 'content_manager', 'admin'];
+
+      allow delete: if isAdmin();
+
+      // Избранное и пройденные задания — только владелец.
+      match /favorites/{slug} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && request.resource.data.slug == slug;
+      }
+
+      match /progress/{slug} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && request.resource.data.slug == slug;
+      }
+
+      match /{rest=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Статьи, созданные и изменённые в конструкторе: читать может любой,
+    // писать — только контент-менеджер или администратор.
+    // Удаление проверяем отдельно: при delete request.resource равен null,
+    // и любое обращение к request.resource.data отклоняет запрос.
+    match /articles/{slug} {
+      allow read: if true;
+      allow create, update: if isManager() && request.resource.data.slug == slug;
+      allow delete: if isManager();
+    }
+
+    // Старые роли: читает владелец, управляет только администратор.
+    // Создание по приглашению сохраняем на переходный период — его заменит
+    // выдача роли из панели администратора на Этапе 4.
+    match /roles/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        || (isOwner(userId)
+            && request.resource.data.role == 'editor'
+            && exists(/databases/$(database)/documents/invites/$(request.auth.token.email.lower()))
+            && get(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())).data.role == 'editor');
+      allow update, delete: if isAdmin();
+    }
+
+    // Приглашения по почте: создаёт администратор, забирает приглашённый.
+    match /invites/{email} {
+      allow get: if isAdmin() || (signedIn() && request.auth.token.email.lower() == email);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && request.auth.token.email.lower() == email);
+    }
+
     match /{document=**} {
-      // This rule allows anyone with your database reference to view, edit,
-      // and delete all data in your database. It is useful for getting
-      // started, but it is configured to expire after 30 days because it
-      // leaves your app open to attackers. At that time, all client
-      // requests to your database will be denied.
-      //
-      // Make sure to write security rules for your app before that time, or
-      // else all client requests to your database will be denied until you
-      // update your rules.
-      allow read, write: if request.time < timestamp.date(2026, 12, 5);
+      allow read, write: if false;
     }
   }
 }

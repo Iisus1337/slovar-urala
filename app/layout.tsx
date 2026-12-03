@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { Inter, PT_Serif } from 'next/font/google';
+import AccessProvider from '@/components/AccessProvider';
 import AccountNav from '@/components/AccountNav';
 import AuthProvider from '@/components/AuthProvider';
 import MobileNav from '@/components/MobileNav';
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <AuthProvider>
+          <AccessProvider>
           <header className="site-header">
           <div className="container site-header__inner">
             <Link href="/" className="brand" aria-label="Словарь Урала — на главную">
@@ -161,6 +163,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
             </div>
           </footer>
+          </AccessProvider>
         </AuthProvider>
         <PwaSetup />
       </body>

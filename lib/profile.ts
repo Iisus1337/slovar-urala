@@ -1,0 +1,76 @@
+'use client';
+
+import { doc, onSnapshot, runTransaction, type Unsubscribe } from 'firebase/firestore';
+import { firebaseDb } from './firebase';
+import { normalizeRole, type Role } from './permissions';
+
+/** Профиль пользователя: документ users/{uid}. */
+export type UserProfile = {
+  role: Role;
+  email: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export function profileFromData(data: Record<string, unknown> | null | undefined): UserProfile | null {
+  if (!data) return null;
+  return {
+    role: normalizeRole(data.role) ?? 'student',
+    email: typeof data.email === 'string' ? data.email : '',
+    name: typeof data.name === 'string' ? data.name : '',
+    createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
+    updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
+  };
+}
+
+/** Подписка на собственный профиль: роль меняется в панели администратора. */
+export function subscribeProfile(
+  uid: string,
+  next: (profile: UserProfile | null) => void,
+  onError?: () => void,
+): Unsubscribe {
+  const db = firebaseDb();
+  if (!db) {
+    next(null);
+    return () => {};
+  }
+  return onSnapshot(
+    doc(db, 'users', uid),
+    (snapshot) => next(profileFromData(snapshot.data())),
+    () => onError?.(),
+  );
+}
+
+/**
+ * Создаёт профиль ученика при первом входе, если его ещё нет.
+ * Транзакция не перезаписывает существующий документ: роль, выданная
+ * администратором, не должна превратиться обратно в student.
+ */
+export async function ensureProfile(user: {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+}): Promise<void> {
+  const db = firebaseDb();
+  const email = user.email;
+  if (!db || !email) return;
+
+  const ref = doc(db, 'users', user.uid);
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (snapshot.exists()) return;
+
+    const now = Date.now();
+    const name = user.displayName?.trim() ?? '';
+    transaction.set(ref, {
+      role: 'student',
+      email,
+      emailLower: email.toLowerCase(),
+      name,
+      nameLower: name.toLowerCase(),
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+}

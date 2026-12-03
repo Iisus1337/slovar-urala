@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import AdminPanel from '@/components/AdminPanel';
+import { useAccess } from '@/components/AccessProvider';
 import { useAuth } from '@/components/AuthProvider';
 import FirebaseSetupNotice from '@/components/FirebaseSetupNotice';
-import { ensureRole, type Role } from '@/lib/roles';
 import {
   subscribeFavorites,
   subscribeProgress,
@@ -26,10 +26,10 @@ function formatDate(timestamp: number) {
 
 export default function CabinetView() {
   const { user, ready, configured, signOutUser } = useAuth();
+  const { can } = useAccess();
   const [tab, setTab] = useState<Tab>('progress');
   const [progress, setProgress] = useState<ProgressItem[]>([]);
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
-  const [role, setRole] = useState<Role | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -43,22 +43,6 @@ export default function CabinetView() {
     return () => {
       stopProgress();
       stopFavorites();
-    };
-  }, [user]);
-
-  useEffect(() => {
-    if (!user) {
-      setRole(null);
-      return;
-    }
-    let alive = true;
-    ensureRole(user.uid, user.email)
-      .then((value) => {
-        if (alive) setRole(value);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
     };
   }, [user]);
 
@@ -128,7 +112,7 @@ export default function CabinetView() {
             <p className="cabinet__uid">ID аккаунта: {user.uid}</p>
           </div>
           <div className="cabinet__head-actions">
-            {role ? (
+            {can('edit_articles') ? (
               <Link className="btn btn--accent" href="/redakciya/">
                 Редакция словаря
               </Link>
@@ -176,7 +160,7 @@ export default function CabinetView() {
             Избранное
             <span className="tabs__count">{favorites.length}</span>
           </button>
-          {role === 'admin' ? (
+          {can('manage_roles') ? (
             <button
               type="button"
               role="tab"
@@ -276,7 +260,7 @@ export default function CabinetView() {
             </ul>
           ))}
 
-        {tab === 'admin' && role === 'admin' ? <AdminPanel uid={user.uid} email={user.email ?? ''} /> : null}
+        {tab === 'admin' && can('manage_roles') ? <AdminPanel uid={user.uid} email={user.email ?? ''} /> : null}
       </div>
     </main>
   );

@@ -4,17 +4,16 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import FirebaseSetupNotice from '@/components/FirebaseSetupNotice';
+import { useAccess } from '@/components/AccessProvider';
 import { articleHref, listArticlesOnce, type ArticleDoc } from '@/lib/articles';
-import { ensureRole, type Role } from '@/lib/roles';
 
 type IndexItem = { slug: string; title: string; section: string };
 
 const norm = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export default function RedactionView() {
-  const { user, ready, configured } = useAuth();
-  const [role, setRole] = useState<Role | null>(null);
-  const [roleReady, setRoleReady] = useState(false);
+  const { user, configured } = useAuth();
+  const { ready: accessReady, can } = useAccess();
   const [index, setIndex] = useState<IndexItem[]>([]);
   const [edited, setEdited] = useState<ArticleDoc[]>([]);
   const [query, setQuery] = useState('');
@@ -28,20 +27,8 @@ export default function RedactionView() {
   }, []);
 
   useEffect(() => {
-    if (!user) {
-      setRole(null);
-      setRoleReady(ready);
-      return;
-    }
+    if (!user) return;
     let alive = true;
-    ensureRole(user.uid, user.email)
-      .then((value) => {
-        if (alive) setRole(value);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (alive) setRoleReady(true);
-      });
     listArticlesOnce()
       .then((items) => {
         if (alive) setEdited(items);
@@ -50,9 +37,9 @@ export default function RedactionView() {
     return () => {
       alive = false;
     };
-  }, [user, ready]);
+  }, [user]);
 
-  const allowed = role === 'admin' || role === 'editor';
+  const allowed = can('edit_articles');
 
   const items = useMemo(() => {
     const map = new Map<string, { slug: string; title: string; section: string; isNew: boolean }>();
@@ -76,7 +63,7 @@ export default function RedactionView() {
     );
   }
 
-  if (!roleReady) {
+  if (!accessReady) {
     return (
       <main className="cabinet">
         <div className="container cabinet__container">
