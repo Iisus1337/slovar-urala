@@ -112,6 +112,16 @@ export default function CabinetView() {
             <p className="cabinet__uid">ID аккаунта: {user.uid}</p>
           </div>
           <div className="cabinet__head-actions">
+            {can('create_lessons') ? (
+              <Link className="btn btn--outline" href="/urok/redaktor/?new=1">
+                Конструктор уроков
+              </Link>
+            ) : null}
+            {can('create_quizzes') ? (
+              <Link className="btn btn--outline" href="/test/redaktor/?new=1">
+                Конструктор тестов
+              </Link>
+            ) : null}
             {can('edit_articles') ? (
               <Link className="btn btn--accent" href="/redakciya/">
                 Редакция словаря

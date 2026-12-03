@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useAccess } from '@/components/AccessProvider';
 import { useAuth } from '@/components/AuthProvider';
 import type { Section } from '@/lib/content';
 
 export default function MobileNav({ sections }: { sections: Section[] }) {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
+  const { can } = useAccess();
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : '';
@@ -61,6 +63,16 @@ export default function MobileNav({ sections }: { sections: Section[] }) {
             <Link href="/grammatica/" onClick={() => setOpen(false)}>
               Задания
             </Link>
+            {can('create_lessons') ? (
+              <Link href="/urok/redaktor/" onClick={() => setOpen(false)}>
+                Конструктор уроков
+              </Link>
+            ) : null}
+            {can('create_quizzes') ? (
+              <Link href="/test/redaktor/" onClick={() => setOpen(false)}>
+                Конструктор тестов
+              </Link>
+            ) : null}
             <Link href="/poisk/" onClick={() => setOpen(false)}>
               Поиск
             </Link>

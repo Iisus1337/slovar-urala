@@ -38,6 +38,36 @@ service cloud.firestore {
             || l == 'admin' || l == 'content_manager' || l == 'editor');
     }
 
+    // Преподаватель и выше — уроки и мини-тесты; legacy editor тоже считается.
+    function isTeacher() {
+      let p = profileRole();
+      let l = legacyRole();
+      return signedIn()
+        && (p == 'teacher' || p == 'content_manager' || p == 'admin'
+            || l == 'editor' || l == 'content_manager' || l == 'admin');
+    }
+
+    // Поля и размеры урока: ссылки на статьи, задания и тесты, без текстов.
+    function validLesson() {
+      return request.resource.data.keys().hasOnly(
+          ['title', 'description', 'items', 'ownerUid', 'ownerEmail', 'createdAt', 'updatedAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 60;
+    }
+
+    // Поля и размеры мини-теста: только список слов-карточек.
+    function validQuiz() {
+      return request.resource.data.keys().hasOnly(
+          ['title', 'description', 'cardSlugs', 'ownerUid', 'ownerEmail', 'createdAt', 'updatedAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.cardSlugs is list
+        && request.resource.data.cardSlugs.size() >= 2
+        && request.resource.data.cardSlugs.size() <= 50;
+    }
+
     // Профиль пользователя: читать может владелец и администратор, список — админ.
     // Роль назначается только администратором, владелец её не меняет.
     match /users/{userId} {
@@ -121,6 +151,40 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isManager() && request.resource.data.slug == slug;
       allow delete: if isManager();
+    }
+
+    // Уроки: открываются по ссылке, список — вошедшим, меняет только автор.
+    match /lessons/{lessonId} {
+      allow get: if true;
+      allow list: if signedIn();
+
+      allow create: if isTeacher()
+        && request.resource.data.ownerUid == request.auth.uid
+        && validLesson();
+
+      allow update: if isTeacher()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && validLesson();
+
+      allow delete: if isTeacher() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Мини-тесты: так же — по ссылке читает любой, меняет только автор.
+    match /quizzes/{quizId} {
+      allow get: if true;
+      allow list: if signedIn();
+
+      allow create: if isTeacher()
+        && request.resource.data.ownerUid == request.auth.uid
+        && validQuiz();
+
+      allow update: if isTeacher()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && validQuiz();
+
+      allow delete: if isTeacher() && resource.data.ownerUid == request.auth.uid;
     }
 
     // Сообщения об опечатках: ученик пишет от своего имени, читает редакция.

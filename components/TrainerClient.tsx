@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
+import CardExports from '@/components/CardExports';
 import SpeakButton from '@/components/SpeakButton';
 import StressedTitle from '@/components/StressedTitle';
 import {
@@ -580,6 +581,13 @@ export default function TrainerClient({ count }: { count: number }) {
               Браузер не разрешил сохранить прогресс — он останется только до перезагрузки.
             </p>
           )}
+        </div>
+
+        <div className="aside-card">
+          <CardExports
+            cards={pool}
+            title={section ? sectionTitles.get(section) ?? 'Словарь Урала' : 'Словарь Урала'}
+          />
         </div>
 
         {user && dictionary.length ? (
