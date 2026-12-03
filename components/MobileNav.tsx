@@ -39,6 +39,9 @@ export default function MobileNav({ sections }: { sections: Section[] }) {
             <Link href="/karta/" onClick={() => setOpen(false)}>
               Карта Урала
             </Link>
+            <Link href="/trenazher/" onClick={() => setOpen(false)}>
+              Мой словарь и тренажёр
+            </Link>
             <p className="mobile-menu__label">Разделы</p>
             {sections.map((s) => (
               <Link key={s.slug} href={`/${s.slug}/`} onClick={() => setOpen(false)}>

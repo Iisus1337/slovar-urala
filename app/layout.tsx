@@ -71,6 +71,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/karta/" className="nav__link">
                 Карта
               </Link>
+              <Link href="/trenazher/" className="nav__link">
+                Тренажёр
+              </Link>
               <Link href="/poisk/" className="nav__search">
                 <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden>
                   <circle cx="6.5" cy="6.5" r="4.75" stroke="currentColor" strokeWidth="1.4" />
@@ -116,6 +119,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Link href="/kak-polzovatca-slovar/">Как пользоваться словарём</Link>
                 <Link href="/spisok-sokr/">Список сокращений</Link>
                 <Link href="/karta/">Карта Урала</Link>
+                <Link href="/trenazher/">Мой словарь и тренажёр</Link>
                 <Link href="/grammatica/">Задания по грамматике</Link>
                 <Link href="/leksika/">Задания по лексике</Link>
                 <Link href="/razrabotanie_uroki/">Разработанные уроки</Link>

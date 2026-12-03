@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/`, changeFrequency: 'monthly', priority: 1 },
     { url: `${BASE}/poisk/`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${BASE}/karta/`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE}/trenazher/`, changeFrequency: 'monthly', priority: 0.6 },
     ...slugs.map((slug) => ({
       url: `${BASE}/${slug}/`,
       changeFrequency: 'yearly' as const,

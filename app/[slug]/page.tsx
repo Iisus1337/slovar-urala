@@ -8,6 +8,7 @@ import LiveArticle from '@/components/LiveArticle';
 import Markdown from '@/components/Markdown';
 import { MapBlock, VideoBlock } from '@/components/MediaBlocks';
 import SectionBrowser from '@/components/SectionBrowser';
+import WordSaver from '@/components/WordSaver';
 import { sortLetters } from '@/lib/alphabet';
 import {
   getAllSlugs,
@@ -126,12 +127,15 @@ function EntryView({ slug }: { slug: string }) {
               subtitle={entry.subtitle}
               audio={entry.audio}
               favorite={
-                <FavoriteButton
-                  slug={entry.slug}
-                  title={entry.title}
-                  section={section?.title}
-                  sectionHref={section ? `/${section.slug}/` : undefined}
-                />
+                <>
+                  <FavoriteButton
+                    slug={entry.slug}
+                    title={entry.title}
+                    section={section?.title}
+                    sectionHref={section ? `/${section.slug}/` : undefined}
+                  />
+                  <WordSaver slug={entry.slug} />
+                </>
               }
             >
               <div className="ornament" aria-hidden>
