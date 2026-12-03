@@ -12,6 +12,7 @@ import {
   runTransaction,
   setDoc,
   updateDoc,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
@@ -35,6 +36,7 @@ export type DictionaryEntry = {
   section: string;
   folderId?: string;
   known?: boolean;
+  note?: string;
   addedAt: number;
   updatedAt: number;
 };
@@ -167,6 +169,7 @@ export function subscribeDictionary(
           section: typeof data.section === 'string' ? data.section : '',
           folderId: typeof data.folderId === 'string' ? data.folderId : undefined,
           known: data.known === true,
+          note: typeof data.note === 'string' ? data.note : undefined,
           addedAt: typeof data.addedAt === 'number' ? data.addedAt : 0,
           updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
         } satisfies DictionaryEntry;
@@ -186,18 +189,28 @@ export async function isInDictionary(uid: string, slug: string): Promise<boolean
 
 export async function upsertDictionary(
   uid: string,
-  entry: { slug: string; title: string; section: string; known?: boolean; folderId?: string },
+  entry: {
+    slug: string;
+    title: string;
+    section: string;
+    known?: boolean;
+    folderId?: string;
+    note?: string;
+  },
 ): Promise<void> {
   const ref = userDoc(uid, 'dictionary', entry.slug);
   if (!ref) throw new Error('Firebase не настроен');
   const snapshot = await getDoc(ref);
   const existing = snapshot.exists() ? snapshot.data() : null;
+  const existingNote = typeof existing?.note === 'string' ? existing.note : '';
+  const note = entry.note !== undefined ? entry.note.trim().slice(0, 2000) : existingNote;
   const fields: Record<string, unknown> = {
     slug: entry.slug,
     title: entry.title,
     section: entry.section,
     known: entry.known ?? (existing?.known === true),
     folderId: entry.folderId ?? existing?.folderId ?? deleteField(),
+    note: note ? note : deleteField(),
     addedAt: typeof existing?.addedAt === 'number' ? existing.addedAt : Date.now(),
     updatedAt: Date.now(),
   };
@@ -228,6 +241,17 @@ export async function setDictionaryKnown(uid: string, slug: string, known: boole
   const ref = userDoc(uid, 'dictionary', slug);
   if (!ref) return;
   await updateDoc(ref, { known, updatedAt: Date.now() });
+}
+
+/** Заметка к слову: пустая строка удаляет её, чтобы не хранить пустоту. */
+export async function saveWordNote(uid: string, slug: string, note: string): Promise<void> {
+  const ref = userDoc(uid, 'dictionary', slug);
+  if (!ref) throw new Error('Firebase не настроен');
+  const value = note.trim().slice(0, 2000);
+  await updateDoc(ref, {
+    note: value ? value : deleteField(),
+    updatedAt: Date.now(),
+  });
 }
 
 /* -------------------------------- папки ----------------------------------- */
@@ -265,6 +289,39 @@ export async function createFolder(uid: string, name: string): Promise<string | 
   const created = doc(ref);
   await setDoc(created, { name: name.trim(), createdAt: Date.now() });
   return created.id;
+}
+
+export async function renameFolder(
+  uid: string,
+  folderId: string,
+  name: string,
+): Promise<void> {
+  const ref = userDoc(uid, 'folders', folderId);
+  if (!ref) return;
+  const value = name.trim().slice(0, 60);
+  if (!value) return;
+  await updateDoc(ref, { name: value, updatedAt: Date.now() });
+}
+
+/** Удаляет папку, а слова из неё оставляет в словаре без папки. */
+export async function deleteFolder(uid: string, folderId: string): Promise<void> {
+  const folderRef = userDoc(uid, 'folders', folderId);
+  if (!folderRef) return;
+  await deleteDoc(folderRef);
+
+  const db = firebaseDb();
+  if (!db) return;
+  const ref = userCollection(uid, 'dictionary');
+  if (!ref) return;
+  const snapshot = await getDocs(ref);
+  const affected = snapshot.docs.filter((item) => item.data().folderId === folderId);
+  if (!affected.length) return;
+
+  const batch = writeBatch(db);
+  for (const item of affected) {
+    batch.update(item.ref, { folderId: deleteField(), updatedAt: Date.now() });
+  }
+  await batch.commit();
 }
 
 /* ------------------------- интервальное повторение ------------------------ */

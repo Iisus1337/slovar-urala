@@ -37,6 +37,7 @@ export async function syncGuestData(uid: string): Promise<boolean> {
               title: row.title,
               section: row.section,
               known: word.known,
+              note: word.note,
               addedAt: word.addedAt,
             }
           : null;
@@ -53,6 +54,7 @@ export async function syncGuestData(uid: string): Promise<boolean> {
             title: word.title,
             section: word.section,
             ...(word.known ? { known: true } : {}),
+            ...(word.note ? { note: word.note } : {}),
             addedAt: word.addedAt,
             updatedAt: Date.now(),
           },

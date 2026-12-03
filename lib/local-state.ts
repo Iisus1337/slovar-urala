@@ -2,8 +2,8 @@
 
 import type { ProgressItem } from './userdata';
 
-/** Слово гостя: словарь и «знаю» живут вместе, как и у ученика. */
-export type LocalWord = { slug: string; known: boolean; addedAt: number };
+/** Слово гостя: словарь, «знаю» и заметка живут вместе, как у ученика. */
+export type LocalWord = { slug: string; known: boolean; addedAt: number; note?: string };
 
 export type LocalState = {
   version: 2;
@@ -83,6 +83,9 @@ function sanitize(value: Partial<LocalState>): LocalState {
           slug: item.slug,
           known: item.known === true,
           addedAt: typeof item.addedAt === 'number' ? item.addedAt : 0,
+          ...(typeof item.note === 'string' && item.note.trim()
+            ? { note: item.note.trim().slice(0, 2000) }
+            : {}),
         }))
     : [];
   return { version: 2, progress: progress.slice(0, 500), words };

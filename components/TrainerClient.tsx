@@ -6,11 +6,15 @@ import { useAuth } from '@/components/AuthProvider';
 import CardExports from '@/components/CardExports';
 import SpeakButton from '@/components/SpeakButton';
 import StressedTitle from '@/components/StressedTitle';
+import WordExports from '@/components/WordExports';
 import {
   createFolder,
   deleteDictionary,
+  deleteFolder,
   gradeReview,
+  renameFolder,
   resetReviews,
+  saveWordNote,
   setDictionaryFolder,
   setDictionaryKnown,
   subscribeDictionary,
@@ -22,6 +26,8 @@ import {
   type ReviewCard,
 } from '@/lib/learning';
 import { readGuestWords, writeGuestWords } from '@/lib/local-state';
+import { describeDataError } from '@/lib/userdata';
+import type { WordRow } from '@/lib/wordExport';
 
 export type TrainerCard = {
   slug: string;
@@ -59,6 +65,12 @@ export default function TrainerClient({ count }: { count: number }) {
   const [reviews, setReviews] = useState<ReviewCard[]>([]);
   const [folder, setFolder] = useState('');
   const [cloudReady, setCloudReady] = useState(false);
+  const [query, setQuery] = useState('');
+  const [noteSlug, setNoteSlug] = useState('');
+  const [noteText, setNoteText] = useState('');
+  const [noteState, setNoteState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [noteError, setNoteError] = useState('');
+  const [guestNotes, setGuestNotes] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let alive = true;
@@ -81,6 +93,9 @@ export default function TrainerClient({ count }: { count: number }) {
     const words = readGuestWords();
     setKnown(words.filter((word) => word.known).map((word) => word.slug));
     setSaved(words.map((word) => word.slug));
+    const notes: Record<string, string> = {};
+    for (const word of words) if (word.note) notes[word.slug] = word.note;
+    setGuestNotes(notes);
     setRestored(true);
   }, []);
 
@@ -176,6 +191,37 @@ export default function TrainerClient({ count }: { count: number }) {
     );
   }, [cards, saved, known, folder, dictionaryMap]);
 
+  const visibleMine = useMemo(() => {
+    const fold = (value: string) =>
+      value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    const needle = fold(query.trim());
+    return mine.filter(
+      (card) =>
+        (!section || card.section === section) &&
+        (!needle || fold(card.title).includes(needle)),
+    );
+  }, [mine, section, query]);
+
+  const exportRows = useMemo<WordRow[]>(
+    () =>
+      visibleMine.map((card) => ({
+        title: card.title,
+        sectionTitle: card.sectionTitle,
+        note: (user ? dictionaryMap.get(card.slug)?.note : guestNotes[card.slug]) ?? '',
+        known: knownSet.has(card.slug),
+      })),
+    [visibleMine, user, dictionaryMap, guestNotes, knownSet],
+  );
+
+  const exportTitle = folder
+    ? folders.find((item) => item.id === folder)?.name ?? 'Словник'
+    : section
+      ? sectionTitles.get(section) ?? 'Словник'
+      : 'Словник';
+
   const due = useMemo(
     () => reviews.filter((review) => review.dueAt <= Date.now()),
     [reviews],
@@ -190,6 +236,7 @@ export default function TrainerClient({ count }: { count: number }) {
       slug,
       known: nextKnown.includes(slug),
       addedAt: current.get(slug)?.addedAt ?? now,
+      note: current.get(slug)?.note,
     }));
     if (!writeGuestWords(words)) setStorageOk(false);
   }, []);
@@ -272,6 +319,59 @@ export default function TrainerClient({ count }: { count: number }) {
   const repeatAll = () => {
     setQueue(shuffled(pool.map((card) => card.slug)));
     setFlipped(false);
+  };
+
+  const noteFor = (slug: string): string =>
+    user ? dictionaryMap.get(slug)?.note ?? '' : guestNotes[slug] ?? '';
+
+  const openNote = (slug: string) => {
+    setNoteSlug(slug);
+    setNoteText(noteFor(slug));
+    setNoteState('idle');
+    setNoteError('');
+  };
+
+  const saveNote = async (slug: string) => {
+    const value = noteText.trim();
+    setNoteState('saving');
+    setNoteError('');
+    try {
+      if (user) {
+        await saveWordNote(user.uid, slug, value);
+      } else {
+        const words = readGuestWords().map((word) =>
+          word.slug === slug ? { ...word, note: value || undefined } : word,
+        );
+        if (!writeGuestWords(words)) throw new Error('Хранилище недоступно');
+        setGuestNotes((current) => {
+          const next = { ...current };
+          if (value) next[slug] = value;
+          else delete next[slug];
+          return next;
+        });
+      }
+      setNoteState('saved');
+      setNoteSlug('');
+    } catch (caught) {
+      setNoteState('error');
+      setNoteError(describeDataError(caught, 'Не удалось сохранить заметку.'));
+    }
+  };
+
+  const renameFolderPrompt = () => {
+    if (!user || !folder) return;
+    const current = folders.find((item) => item.id === folder);
+    const name = window.prompt('Новое название папки', current?.name ?? '');
+    if (!name?.trim()) return;
+    void renameFolder(user.uid, folder, name.trim()).catch(() => {});
+  };
+
+  const deleteFolderPrompt = () => {
+    if (!user || !folder) return;
+    if (!window.confirm('Удалить папку? Слова останутся в словаре без папки.')) return;
+    const id = folder;
+    setFolder('');
+    void deleteFolder(user.uid, id).catch(() => {});
   };
 
   if (failed) {
@@ -421,6 +521,14 @@ export default function TrainerClient({ count }: { count: number }) {
           )
         ) : mine.length ? (
           <>
+          <input
+            className="trainer__search"
+            type="search"
+            value={query}
+            placeholder="Найти слово в словнике"
+            aria-label="Поиск по личному словарю"
+            onChange={(event) => setQuery(event.target.value)}
+          />
           {user ? (
             <div className="trainer__folders" role="group" aria-label="Папки словаря">
               <button
@@ -447,43 +555,123 @@ export default function TrainerClient({ count }: { count: number }) {
               >
                 + Папка
               </button>
+              {folder ? (
+                <>
+                  <button
+                    type="button"
+                    className="trainer__chip trainer__chip--action"
+                    onClick={renameFolderPrompt}
+                  >
+                    Переименовать
+                  </button>
+                  <button
+                    type="button"
+                    className="trainer__chip trainer__chip--action"
+                    onClick={deleteFolderPrompt}
+                  >
+                    Удалить папку
+                  </button>
+                </>
+              ) : null}
             </div>
           ) : null}
-          <ul className="trainer__list">
-            {mine.map((card) => (
-              <li key={card.slug} className="trainer__list-item">
-                <Link href={`/${card.slug}/`} className="trainer__list-main">
-                  <span className="trainer__list-title">{card.title}</span>
-                  <span className="trainer__list-meta">
-                    {card.sectionTitle}
-                    {knownSet.has(card.slug) ? ' · знаю' : ' · в словаре'}
-                  </span>
-                </Link>
-                {user && folders.length ? (
-                  <select
-                    className="trainer__folder-select"
-                    aria-label={`Папка для слова ${card.title}`}
-                    value={dictionaryMap.get(card.slug)?.folderId ?? ''}
-                    onChange={(event) => moveToFolder(card.slug, event.target.value)}
-                  >
-                    <option value="">Без папки</option>
-                    {folders.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-                <button
-                  type="button"
-                  className="trainer__list-remove"
-                  onClick={() => remove(card.slug)}
-                >
-                  Убрать
-                </button>
-              </li>
-            ))}
-          </ul>
+          {visibleMine.length ? (
+            <ul className="trainer__list">
+              {visibleMine.map((card) => {
+                const note = noteFor(card.slug);
+                return (
+                  <li key={card.slug} className="trainer__list-item">
+                    <div className="trainer__list-row">
+                      <Link href={`/${card.slug}/`} className="trainer__list-main">
+                        <span className="trainer__list-title">{card.title}</span>
+                        <span className="trainer__list-meta">
+                          {card.sectionTitle}
+                          {knownSet.has(card.slug) ? ' · знаю' : ' · в словаре'}
+                        </span>
+                      </Link>
+                      {user && folders.length ? (
+                        <select
+                          className="trainer__folder-select"
+                          aria-label={`Папка для слова ${card.title}`}
+                          value={dictionaryMap.get(card.slug)?.folderId ?? ''}
+                          onChange={(event) => moveToFolder(card.slug, event.target.value)}
+                        >
+                          <option value="">Без папки</option>
+                          {folders.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="trainer__list-remove"
+                        onClick={() => remove(card.slug)}
+                      >
+                        Убрать
+                      </button>
+                    </div>
+                    <div className="trainer__note">
+                      {noteSlug === card.slug ? (
+                        <>
+                          <textarea
+                            className="trainer__note-area"
+                            value={noteText}
+                            rows={3}
+                            maxLength={2000}
+                            placeholder="Заметка к слову: значение, пример, ассоциация…"
+                            onChange={(event) => {
+                              setNoteText(event.target.value);
+                              setNoteState('idle');
+                            }}
+                          />
+                          <div className="trainer__note-actions">
+                            <button
+                              type="button"
+                              className="trainer__note-btn"
+                              onClick={() => saveNote(card.slug)}
+                              disabled={noteState === 'saving'}
+                            >
+                              {noteState === 'saving' ? 'Сохраняем…' : 'Сохранить заметку'}
+                            </button>
+                            <button
+                              type="button"
+                              className="trainer__note-btn"
+                              onClick={() => {
+                                setNoteSlug('');
+                                setNoteState('idle');
+                              }}
+                            >
+                              Отмена
+                            </button>
+                            {noteState === 'error' ? (
+                              <span className="form-note form-note--error">{noteError}</span>
+                            ) : null}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {note ? <p className="trainer__note-text">{note}</p> : null}
+                          <button
+                            type="button"
+                            className="trainer__note-open"
+                            onClick={() => openNote(card.slug)}
+                          >
+                            {note ? 'Изменить заметку' : 'Добавить заметку'}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="trainer__note-empty">
+              Ничего не найдено — измените запрос или папку.
+            </p>
+          )}
           </>
         ) : (
           <div className="trainer__done">
@@ -544,6 +732,12 @@ export default function TrainerClient({ count }: { count: number }) {
             title={section ? sectionTitles.get(section) ?? 'Словарь Урала' : 'Словарь Урала'}
           />
         </div>
+
+        {exportRows.length ? (
+          <div className="aside-card">
+            <WordExports rows={exportRows} title={exportTitle} />
+          </div>
+        ) : null}
 
         {user && dictionary.length ? (
           <div className="aside-card">

@@ -4131,15 +4131,122 @@ input {
 }
 
 .trainer__list-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  display: grid;
+  gap: 8px;
   padding: 13px 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
   transition: border-color 0.18s var(--ease), transform 0.18s var(--ease);
+}
+
+.trainer__list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.trainer__search {
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.87rem;
+}
+
+.trainer__search:focus {
+  outline: 2px solid var(--malachite-soft);
+  outline-offset: 1px;
+  border-color: var(--malachite-soft);
+}
+
+.trainer__chip--action {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.trainer__note {
+  display: grid;
+  gap: 6px;
+}
+
+.trainer__note-text {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.trainer__note-open {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--malachite);
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.trainer__note-open:hover {
+  color: var(--copper);
+}
+
+.trainer__note-area {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.trainer__note-area:focus {
+  outline: 2px solid var(--malachite-soft);
+  outline-offset: 1px;
+  border-color: var(--malachite-soft);
+}
+
+.trainer__note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.trainer__note-btn {
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.trainer__note-btn:hover:not(:disabled) {
+  border-color: var(--malachite);
+  color: var(--malachite);
+}
+
+.trainer__note-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.trainer__note-empty {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .trainer__list-item:hover {
