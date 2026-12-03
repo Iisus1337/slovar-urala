@@ -11,16 +11,23 @@ export type UserProfile = {
   name: string;
   createdAt: number;
   updatedAt: number;
+  streak: { current: number; best: number; lastDay: string };
 };
 
 export function profileFromData(data: Record<string, unknown> | null | undefined): UserProfile | null {
   if (!data) return null;
+  const streak = data.streak as { current?: number; best?: number; lastDay?: string } | undefined;
   return {
     role: normalizeRole(data.role) ?? 'student',
     email: typeof data.email === 'string' ? data.email : '',
     name: typeof data.name === 'string' ? data.name : '',
     createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
     updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
+    streak: {
+      current: typeof streak?.current === 'number' ? streak.current : 0,
+      best: typeof streak?.best === 'number' ? streak.best : 0,
+      lastDay: typeof streak?.lastDay === 'string' ? streak.lastDay : '',
+    },
   };
 }
 

@@ -129,6 +129,18 @@ export async function toggleFavorite(uid: string, item: Omit<FavoriteItem, 'adde
   return true;
 }
 
+/** Переносит локальный прогресс гостя в облако после входа. */
+export async function mergeProgress(uid: string, items: ProgressItem[]): Promise<void> {
+  if (!items.length) return;
+  await Promise.all(
+    items.map((item) =>
+      setDoc(doc(firebaseDb()!, 'users', uid, 'progress', item.slug), definedFields(item), {
+        merge: true,
+      }),
+    ),
+  );
+}
+
 export async function isCompleted(uid: string, slug: string): Promise<boolean> {
   const ref = userDoc(uid, 'progress', slug);
   if (!ref) return false;

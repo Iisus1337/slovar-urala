@@ -26,7 +26,7 @@ function formatDate(timestamp: number) {
 
 export default function CabinetView() {
   const { user, ready, configured, signOutUser } = useAuth();
-  const { can } = useAccess();
+  const { can, profile } = useAccess();
   const [tab, setTab] = useState<Tab>('progress');
   const [progress, setProgress] = useState<ProgressItem[]>([]);
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
@@ -131,6 +131,10 @@ export default function CabinetView() {
           <div className="stat">
             <span className="stat__value">{favorites.length}</span>
             <span className="stat__label">статей в избранном</span>
+          </div>
+          <div className="stat">
+            <span className="stat__value">{profile?.streak.current ?? 0}</span>
+            <span className="stat__label">дней подряд</span>
           </div>
           <div className="stat stat--wide">
             <span className="stat__label">

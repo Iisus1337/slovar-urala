@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import ArticleExtras from '@/components/ArticleExtras';
 import AudioPlayer from '@/components/AudioPlayer';
 import { MapBlock, VideoBlock } from '@/components/MediaBlocks';
 import { fetchArticle, normalizeAudioUrl, type ArticleDoc } from '@/lib/articles';
@@ -122,6 +123,8 @@ export default function ArticlePageView() {
             {article.map?.lat ? (
               <MapBlock point={{ lat: article.map.lat, lng: article.map.lng, title: article.map.title }} />
             ) : null}
+
+            <ArticleExtras slug={article.slug} title={article.title} />
           </article>
 
           <aside className="entry__aside">

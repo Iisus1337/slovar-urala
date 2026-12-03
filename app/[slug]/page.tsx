@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import ArticleExtras from '@/components/ArticleExtras';
 import ExerciseFrame from '@/components/ExerciseFrame';
 import ExerciseProgress from '@/components/ExerciseProgress';
 import FavoriteButton from '@/components/FavoriteButton';
@@ -135,7 +136,7 @@ function EntryView({ slug }: { slug: string }) {
                     section={section?.title}
                     sectionHref={section ? `/${section.slug}/` : undefined}
                   />
-                  <WordSaver slug={entry.slug} />
+                  <WordSaver slug={entry.slug} title={entry.title} section={section?.title} />
                   <SpeakButton text={entry.title} />
                 </>
               }
@@ -169,6 +170,8 @@ function EntryView({ slug }: { slug: string }) {
                 <div />
               )}
             </nav>
+
+            <ArticleExtras slug={entry.slug} title={entry.title} />
           </article>
 
           <aside className="entry__aside">

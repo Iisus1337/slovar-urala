@@ -63,12 +63,49 @@ service cloud.firestore {
       // Избранное и пройденные задания — только владелец.
       match /favorites/{slug} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && request.resource.data.slug == slug;
+        allow create: if isOwner(userId) && request.resource.data.slug == slug;
+        allow update: if isOwner(userId)
+          && (!('slug' in request.resource.data) || request.resource.data.slug == slug);
       }
 
       match /progress/{slug} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && request.resource.data.slug == slug;
+        allow create: if isOwner(userId) && request.resource.data.slug == slug;
+        allow update: if isOwner(userId)
+          && (!('slug' in request.resource.data) || request.resource.data.slug == slug);
+      }
+
+      match /read/{slug} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.slug == slug;
+        allow update: if isOwner(userId)
+          && (!('slug' in request.resource.data) || request.resource.data.slug == slug);
+      }
+
+      match /notes/{slug} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.slug == slug;
+        allow update: if isOwner(userId)
+          && (!('slug' in request.resource.data) || request.resource.data.slug == slug);
+      }
+
+      match /dictionary/{slug} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.slug == slug;
+        allow update: if isOwner(userId)
+          && (!('slug' in request.resource.data) || request.resource.data.slug == slug);
+      }
+
+      match /folders/{folderId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId);
+      }
+
+      match /reviews/{slug} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.slug == slug;
+        allow update: if isOwner(userId)
+          && (!('slug' in request.resource.data) || request.resource.data.slug == slug);
       }
 
       match /{rest=**} {
@@ -84,6 +121,16 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isManager() && request.resource.data.slug == slug;
       allow delete: if isManager();
+    }
+
+    // Сообщения об опечатках: ученик пишет от своего имени, читает редакция.
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'new'
+        && request.resource.data.keys().hasOnly(
+            ['uid', 'email', 'slug', 'title', 'text', 'status', 'createdAt']);
+      allow read, update, delete: if isManager();
     }
 
     // Старые роли: читает владелец, управляет только администратор.

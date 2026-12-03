@@ -1,0 +1,355 @@
+'use client';
+
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import { firebaseDb } from './firebase';
+
+/** Заметка ученика к статье: users/{uid}/notes/{slug}. */
+export type Note = { slug: string; text: string; updatedAt: number };
+
+/** Слово в личном словаре: users/{uid}/dictionary/{slug}. */
+export type DictionaryEntry = {
+  slug: string;
+  title: string;
+  section: string;
+  folderId?: string;
+  known?: boolean;
+  addedAt: number;
+  updatedAt: number;
+};
+
+export type Folder = { id: string; name: string; createdAt: number };
+
+/** Карточка интервального повторения: users/{uid}/reviews/{slug}. */
+export type ReviewCard = {
+  slug: string;
+  dueAt: number;
+  interval: number;
+  ease: number;
+  reps: number;
+  lastReviewedAt: number;
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+
+function userDoc(uid: string, kind: string, id: string) {
+  const db = firebaseDb();
+  return db ? doc(db, 'users', uid, kind, id) : null;
+}
+
+function userCollection(uid: string, kind: string) {
+  const db = firebaseDb();
+  return db ? collection(db, 'users', uid, kind) : null;
+}
+
+/* ------------------------------- прочитано -------------------------------- */
+
+/** Отмечает статью прочитанной — попадает в прогресс и учитывается в streak. */
+export async function markRead(uid: string, slug: string): Promise<void> {
+  const ref = userDoc(uid, 'read', slug);
+  if (!ref) return;
+  await setDoc(ref, { slug, readAt: Date.now() }, { merge: true });
+}
+
+/** Локальная дата в формате YYYY-MM-DD: «сегодня» по часовому поясу ученика. */
+function dayKey(date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Обновляет streak в users/{uid}: одна серия за календарный день.
+ * Ошибки записи не должны ломать чтение статьи, поэтому вызывающий код их глотает.
+ */
+export async function touchStreak(uid: string): Promise<void> {
+  const db = firebaseDb();
+  if (!db) return;
+  const userRef = doc(db, 'users', uid);
+  const snapshot = await getDoc(userRef);
+  if (!snapshot.exists()) return;
+
+  const today = dayKey();
+  const stored = snapshot.data().streak as
+    | { current?: number; best?: number; lastDay?: string }
+    | undefined;
+  if (stored?.lastDay === today) return;
+
+  const yesterday = dayKey(new Date(Date.now() - DAY));
+  const current = stored?.lastDay === yesterday ? (stored.current ?? 0) + 1 : 1;
+  const best = Math.max(stored?.best ?? 0, current);
+  await setDoc(userRef, { streak: { current, best, lastDay: today } }, { merge: true });
+}
+
+/* --------------------------------- заметки -------------------------------- */
+
+export function subscribeNotes(
+  uid: string,
+  slug: string,
+  next: (note: Note | null) => void,
+  onError?: () => void,
+): Unsubscribe {
+  const ref = userDoc(uid, 'notes', slug);
+  if (!ref) {
+    next(null);
+    return () => {};
+  }
+  return onSnapshot(
+    ref,
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        next(null);
+        return;
+      }
+      const data = snapshot.data();
+      next({
+        slug,
+        text: typeof data.text === 'string' ? data.text : '',
+        updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
+      });
+    },
+    () => onError?.(),
+  );
+}
+
+export async function saveNote(uid: string, slug: string, text: string): Promise<void> {
+  const ref = userDoc(uid, 'notes', slug);
+  if (!ref) throw new Error('Firebase не настроен');
+  const value = text.trim();
+  if (!value) {
+    await deleteDoc(ref);
+    return;
+  }
+  await setDoc(ref, { slug, text: value, updatedAt: Date.now() }, { merge: true });
+}
+
+/* ------------------------------- словарь ---------------------------------- */
+
+export function subscribeDictionary(
+  uid: string,
+  next: (items: DictionaryEntry[]) => void,
+  onError?: () => void,
+): Unsubscribe {
+  const ref = userCollection(uid, 'dictionary');
+  if (!ref) {
+    next([]);
+    return () => {};
+  }
+  return onSnapshot(
+    ref,
+    (snapshot) => {
+      const items = snapshot.docs.map((item) => {
+        const data = item.data();
+        return {
+          slug: item.id,
+          title: typeof data.title === 'string' ? data.title : item.id,
+          section: typeof data.section === 'string' ? data.section : '',
+          folderId: typeof data.folderId === 'string' ? data.folderId : undefined,
+          known: data.known === true,
+          addedAt: typeof data.addedAt === 'number' ? data.addedAt : 0,
+          updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
+        } satisfies DictionaryEntry;
+      });
+      next(items.sort((a, b) => b.addedAt - a.addedAt));
+    },
+    () => onError?.(),
+  );
+}
+
+export async function isInDictionary(uid: string, slug: string): Promise<boolean> {
+  const ref = userDoc(uid, 'dictionary', slug);
+  if (!ref) return false;
+  const snapshot = await getDoc(ref);
+  return snapshot.exists();
+}
+
+export async function upsertDictionary(
+  uid: string,
+  entry: { slug: string; title: string; section: string; known?: boolean; folderId?: string },
+): Promise<void> {
+  const ref = userDoc(uid, 'dictionary', entry.slug);
+  if (!ref) throw new Error('Firebase не настроен');
+  const snapshot = await getDoc(ref);
+  const existing = snapshot.exists() ? snapshot.data() : null;
+  const fields: Record<string, unknown> = {
+    slug: entry.slug,
+    title: entry.title,
+    section: entry.section,
+    known: entry.known ?? (existing?.known === true),
+    folderId: entry.folderId ?? existing?.folderId ?? deleteField(),
+    addedAt: typeof existing?.addedAt === 'number' ? existing.addedAt : Date.now(),
+    updatedAt: Date.now(),
+  };
+  if (fields.folderId === undefined) fields.folderId = deleteField();
+  await setDoc(ref, fields, { merge: true });
+}
+
+export async function deleteDictionary(uid: string, slug: string): Promise<void> {
+  const ref = userDoc(uid, 'dictionary', slug);
+  if (!ref) return;
+  await deleteDoc(ref);
+}
+
+export async function setDictionaryFolder(
+  uid: string,
+  slug: string,
+  folderId: string,
+): Promise<void> {
+  const ref = userDoc(uid, 'dictionary', slug);
+  if (!ref) return;
+  await updateDoc(ref, {
+    folderId: folderId ? folderId : deleteField(),
+    updatedAt: Date.now(),
+  });
+}
+
+export async function setDictionaryKnown(uid: string, slug: string, known: boolean): Promise<void> {
+  const ref = userDoc(uid, 'dictionary', slug);
+  if (!ref) return;
+  await updateDoc(ref, { known, updatedAt: Date.now() });
+}
+
+/* -------------------------------- папки ----------------------------------- */
+
+export function subscribeFolders(
+  uid: string,
+  next: (items: Folder[]) => void,
+  onError?: () => void,
+): Unsubscribe {
+  const ref = userCollection(uid, 'folders');
+  if (!ref) {
+    next([]);
+    return () => {};
+  }
+  return onSnapshot(
+    ref,
+    (snapshot) => {
+      next(
+        snapshot.docs
+          .map((item) => ({
+            id: item.id,
+            name: typeof item.data().name === 'string' ? item.data().name : 'Папка',
+            createdAt: typeof item.data().createdAt === 'number' ? item.data().createdAt : 0,
+          }))
+          .sort((a, b) => a.createdAt - b.createdAt),
+      );
+    },
+    () => onError?.(),
+  );
+}
+
+export async function createFolder(uid: string, name: string): Promise<string | null> {
+  const ref = userCollection(uid, 'folders');
+  if (!ref) return null;
+  const created = doc(ref);
+  await setDoc(created, { name: name.trim(), createdAt: Date.now() });
+  return created.id;
+}
+
+/* ------------------------- интервальное повторение ------------------------ */
+
+export function subscribeReviews(
+  uid: string,
+  next: (items: ReviewCard[]) => void,
+  onError?: () => void,
+): Unsubscribe {
+  const ref = userCollection(uid, 'reviews');
+  if (!ref) {
+    next([]);
+    return () => {};
+  }
+  return onSnapshot(
+    ref,
+    (snapshot) => {
+      next(
+        snapshot.docs.map((item) => {
+          const data = item.data();
+          return {
+            slug: item.id,
+            dueAt: typeof data.dueAt === 'number' ? data.dueAt : 0,
+            interval: typeof data.interval === 'number' ? data.interval : 0,
+            ease: typeof data.ease === 'number' ? data.ease : 2.5,
+            reps: typeof data.reps === 'number' ? data.reps : 0,
+            lastReviewedAt: typeof data.lastReviewedAt === 'number' ? data.lastReviewedAt : 0,
+          } satisfies ReviewCard;
+        }),
+      );
+    },
+    () => onError?.(),
+  );
+}
+
+/** Оценка карточки: again — скоро вернуть, good — увеличить интервал. */
+export async function gradeReview(
+  uid: string,
+  slug: string,
+  grade: 'again' | 'good',
+): Promise<void> {
+  const ref = userDoc(uid, 'reviews', slug);
+  if (!ref) return;
+  const now = Date.now();
+  const snapshot = await getDoc(ref);
+  const data = snapshot.exists() ? snapshot.data() : null;
+  let interval = typeof data?.interval === 'number' ? data.interval : 0;
+  let ease = typeof data?.ease === 'number' ? data.ease : 2.5;
+  let reps = typeof data?.reps === 'number' ? data.reps : 0;
+  let dueAt: number;
+
+  if (grade === 'again') {
+    interval = 0;
+    reps = 0;
+    ease = Math.max(1.3, ease - 0.2);
+    dueAt = now + 10 * 60 * 1000;
+  } else {
+    reps += 1;
+    interval = reps === 1 ? 1 : reps === 2 ? 3 : Math.max(1, Math.round(interval * ease));
+    ease = Math.min(2.8, ease + 0.05);
+    dueAt = now + interval * DAY;
+  }
+
+  await setDoc(
+    ref,
+    { slug, dueAt, interval, ease, reps, lastReviewedAt: now },
+    { merge: true },
+  );
+}
+
+export async function resetReviews(uid: string): Promise<void> {
+  const ref = userCollection(uid, 'reviews');
+  if (!ref) return;
+  const snapshot = await getDocs(ref);
+  await Promise.all(snapshot.docs.map((item) => deleteDoc(item.ref)));
+}
+
+/* ------------------------------- сообщения -------------------------------- */
+
+export async function submitReport(input: {
+  uid: string;
+  email: string;
+  slug: string;
+  title: string;
+  text: string;
+}): Promise<void> {
+  const db = firebaseDb();
+  if (!db) throw new Error('Firebase не настроен');
+  await addDoc(collection(db, 'reports'), {
+    uid: input.uid,
+    email: input.email,
+    slug: input.slug,
+    title: input.title,
+    text: input.text.trim().slice(0, 2000),
+    status: 'new',
+    createdAt: Date.now(),
+  });
+}

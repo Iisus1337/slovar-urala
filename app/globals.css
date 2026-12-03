@@ -4256,3 +4256,84 @@ input {
     height: 42px;
   }
 }
+
+/* ------------------------- учебные блоки статьи -------------------------- */
+
+.study {
+  display: grid;
+  gap: 16px;
+  margin-top: 36px;
+}
+
+.study__card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--surface), var(--paper-soft));
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.study__title {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  margin: 4px 0 12px;
+}
+
+.study__area {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  resize: vertical;
+  min-height: 92px;
+}
+
+.study__area:focus {
+  outline: none;
+  border-color: var(--malachite);
+  box-shadow: 0 0 0 3px rgba(31, 122, 92, 0.12);
+}
+
+.study__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.study__hint {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.exercise__local-note {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.trainer__folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.trainer__chip--add {
+  border-style: dashed;
+  color: var(--malachite);
+}
+
+.trainer__folder-select {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  background: var(--surface);
+  color: var(--ink);
+  max-width: 140px;
+}

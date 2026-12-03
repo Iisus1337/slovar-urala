@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/components/AuthProvider';
+import { deleteDictionary, isInDictionary, upsertDictionary } from '@/lib/learning';
 
 const STORE = 'slovar-urala:trainer:v1';
 
@@ -20,15 +22,43 @@ function readSaved(): string[] {
     : [];
 }
 
-/** «В мой словарь»: слова хранятся в браузере, аккаунт не нужен. */
-export default function WordSaver({ slug }: { slug: string }) {
+type Props = { slug: string; title: string; section?: string };
+
+/**
+ * «В мой словарь»: гостю слова хранятся в браузере, ученику — в облачном
+ * словаре users/{uid}/dictionary. Оттуда же берёт слова тренажёр.
+ */
+export default function WordSaver({ slug, title, section }: Props) {
+  const { user } = useAuth();
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    setSaved(readSaved().includes(slug));
-  }, [slug]);
+    if (!user) {
+      setSaved(readSaved().includes(slug));
+      return;
+    }
+    let alive = true;
+    isInDictionary(user.uid, slug)
+      .then((value) => {
+        if (alive) setSaved(value);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user, slug]);
 
-  const toggle = () => {
+  const toggle = async () => {
+    if (user) {
+      setSaved((value) => !value);
+      try {
+        if (saved) await deleteDictionary(user.uid, slug);
+        else await upsertDictionary(user.uid, { slug, title, section: section ?? '' });
+      } catch {
+        setSaved((value) => !value);
+      }
+      return;
+    }
     const current = readSaved();
     const has = current.includes(slug);
     const next = has ? current.filter((item) => item !== slug) : [...current, slug];
