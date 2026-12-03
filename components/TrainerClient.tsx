@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import CardExports from '@/components/CardExports';
 import SpeakButton from '@/components/SpeakButton';
@@ -16,12 +16,12 @@ import {
   subscribeDictionary,
   subscribeFolders,
   subscribeReviews,
-  touchStreak,
   upsertDictionary,
   type DictionaryEntry,
   type Folder,
   type ReviewCard,
 } from '@/lib/learning';
+import { readGuestWords, writeGuestWords } from '@/lib/local-state';
 
 export type TrainerCard = {
   slug: string;
@@ -31,35 +31,6 @@ export type TrainerCard = {
   sectionTitle: string;
   excerpt: string;
 };
-
-const STORE = 'slovar-urala:trainer:v1';
-
-type Store = { known: string[]; saved: string[] };
-
-const EMPTY: Store = { known: [], saved: [] };
-
-const stringList = (value: unknown): string[] =>
-  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-
-function readStore(): Store {
-  try {
-    const raw = window.localStorage.getItem(STORE);
-    if (!raw) return EMPTY;
-    const parsed = JSON.parse(raw) as { known?: unknown; saved?: unknown };
-    return { known: stringList(parsed.known), saved: stringList(parsed.saved) };
-  } catch {
-    return EMPTY;
-  }
-}
-
-function writeStore(next: Store): boolean {
-  try {
-    window.localStorage.setItem(STORE, JSON.stringify(next));
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function shuffled(list: string[]): string[] {
   const copy = [...list];
@@ -107,9 +78,9 @@ export default function TrainerClient({ count }: { count: number }) {
   }, []);
 
   useEffect(() => {
-    const store = readStore();
-    setKnown(store.known);
-    setSaved(store.saved);
+    const words = readGuestWords();
+    setKnown(words.filter((word) => word.known).map((word) => word.slug));
+    setSaved(words.map((word) => word.slug));
     setRestored(true);
   }, []);
 
@@ -141,28 +112,6 @@ export default function TrainerClient({ count }: { count: number }) {
       stopReviews();
     };
   }, [user]);
-
-  // Первый вход: переносим локальные карточки в облачный словарь.
-  const merged = useRef(false);
-  useEffect(() => {
-    if (!user || !cards || merged.current) return;
-    merged.current = true;
-    const store = readStore();
-    const slugs = [...new Set([...store.saved, ...store.known])];
-    if (!slugs.length) return;
-    (async () => {
-      for (const slug of slugs) {
-        const card = cards.find((item) => item.slug === slug);
-        await upsertDictionary(user.uid, {
-          slug,
-          title: card?.title ?? slug,
-          section: card?.section ?? '',
-          known: store.known.includes(slug),
-        });
-      }
-      writeStore({ known: [], saved: [] });
-    })().catch(() => {});
-  }, [user, cards]);
 
   const pool = useMemo(
     () => (cards ?? []).filter((card) => !section || card.section === section),
@@ -234,8 +183,15 @@ export default function TrainerClient({ count }: { count: number }) {
 
   const total = cards?.length ?? count;
 
-  const persist = useCallback((next: Store) => {
-    if (!writeStore(next)) setStorageOk(false);
+  const persistWords = useCallback((nextKnown: string[], nextSaved: string[]) => {
+    const now = Date.now();
+    const current = new Map(readGuestWords().map((word) => [word.slug, word]));
+    const words = [...new Set([...nextKnown, ...nextSaved])].map((slug) => ({
+      slug,
+      known: nextKnown.includes(slug),
+      addedAt: current.get(slug)?.addedAt ?? now,
+    }));
+    if (!writeGuestWords(words)) setStorageOk(false);
   }, []);
 
   const know = () => {
@@ -251,9 +207,8 @@ export default function TrainerClient({ count }: { count: number }) {
         folderId: dictionaryMap.get(current.slug)?.folderId,
       }).catch(() => {});
       void gradeReview(user.uid, current.slug, 'good').catch(() => {});
-      void touchStreak(user.uid).catch(() => {});
     } else {
-      persist({ known: nextKnown, saved });
+      persistWords(nextKnown, saved);
     }
     setQueue((list) => list.slice(1));
     setFlipped(false);
@@ -272,7 +227,7 @@ export default function TrainerClient({ count }: { count: number }) {
     setKnown(nextKnown);
     setSaved(nextSaved);
     if (user) void deleteDictionary(user.uid, slug).catch(() => {});
-    else persist({ known: nextKnown, saved: nextSaved });
+    else persistWords(nextKnown, nextSaved);
   };
 
   const resetProgress = () => {
@@ -290,7 +245,7 @@ export default function TrainerClient({ count }: { count: number }) {
         await resetReviews(user.uid);
       })().catch(() => {});
     } else {
-      persist({ known: [], saved });
+      persistWords([], saved);
     }
     startQueue([]);
   };

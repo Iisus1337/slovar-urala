@@ -3,15 +3,15 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { describeDataError } from '@/lib/userdata';
-import { markRead, saveNote, submitReport, subscribeNotes, touchStreak } from '@/lib/learning';
+import { markRead, saveNote, submitReport, subscribeNotes } from '@/lib/learning';
 
-type Props = { slug: string; title: string };
+type Props = { slug: string; title: string; section?: string };
 
 /**
  * Учебные инструменты под статьёй: личная заметка и сообщение об опечатке.
  * Доступны только вошедшим; гостю блок не показываем.
  */
-export default function ArticleExtras({ slug, title }: Props) {
+export default function ArticleExtras({ slug, title, section }: Props) {
   const { user, ready, configured } = useAuth();
   const [note, setNote] = useState('');
   const [savedNote, setSavedNote] = useState('');
@@ -28,13 +28,12 @@ export default function ArticleExtras({ slug, title }: Props) {
       const key = `slovar-urala:read:${slug}`;
       if (!window.sessionStorage.getItem(key)) {
         window.sessionStorage.setItem(key, '1');
-        void markRead(user.uid, slug).catch(() => {});
-        void touchStreak(user.uid).catch(() => {});
+        void markRead(user.uid, slug, section).catch(() => {});
       }
     } catch {
       /* приватный режим — просто не отмечаем */
     }
-  }, [user, slug]);
+  }, [user, slug, section]);
 
   useEffect(() => {
     if (!user) {

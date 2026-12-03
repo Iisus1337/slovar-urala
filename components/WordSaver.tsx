@@ -3,23 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { deleteDictionary, isInDictionary, upsertDictionary } from '@/lib/learning';
-
-const STORE = 'slovar-urala:trainer:v1';
-
-function readStore(): Record<string, unknown> {
-  try {
-    const raw = window.localStorage.getItem(STORE);
-    return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
+import { readGuestWords, writeGuestWords } from '@/lib/local-state';
 
 function readSaved(): string[] {
-  const parsed = readStore();
-  return Array.isArray(parsed.saved)
-    ? parsed.saved.filter((item): item is string => typeof item === 'string')
-    : [];
+  return readGuestWords().map((word) => word.slug);
 }
 
 type Props = { slug: string; title: string; section?: string };
@@ -59,15 +46,13 @@ export default function WordSaver({ slug, title, section }: Props) {
       }
       return;
     }
-    const current = readSaved();
-    const has = current.includes(slug);
-    const next = has ? current.filter((item) => item !== slug) : [...current, slug];
-    try {
-      window.localStorage.setItem(STORE, JSON.stringify({ ...readStore(), saved: next }));
-      setSaved(!has);
-    } catch {
-      setSaved(false);
-    }
+    const current = readGuestWords();
+    const has = current.some((word) => word.slug === slug);
+    const next = has
+      ? current.filter((word) => word.slug !== slug)
+      : [...current, { slug, known: false, addedAt: Date.now() }];
+    setSaved(!has && writeGuestWords(next));
+    if (has) writeGuestWords(next);
   };
 
   return (

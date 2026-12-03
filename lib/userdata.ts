@@ -6,9 +6,19 @@ import {
   doc,
   getDoc,
   onSnapshot,
+  runTransaction,
   setDoc,
   type Unsubscribe,
 } from 'firebase/firestore';
+import {
+  bumpDay,
+  dayKey,
+  groupSlug,
+  nextStreak,
+  pruneDays,
+  readCounters,
+  readDays,
+} from './activity';
 import { firebaseDb } from './firebase';
 
 export type FavoriteItem = {
@@ -129,16 +139,32 @@ export async function toggleFavorite(uid: string, item: Omit<FavoriteItem, 'adde
   return true;
 }
 
-/** Переносит локальный прогресс гостя в облако после входа. */
+/**
+ * Переносит локальный прогресс гостя в облако после входа и учитывает его
+ * в счётчиках профиля. Существующие задания не считаются повторно.
+ */
 export async function mergeProgress(uid: string, items: ProgressItem[]): Promise<void> {
   if (!items.length) return;
-  await Promise.all(
-    items.map((item) =>
-      setDoc(doc(firebaseDb()!, 'users', uid, 'progress', item.slug), definedFields(item), {
-        merge: true,
-      }),
-    ),
-  );
+  const db = firebaseDb();
+  if (!db) return;
+  const userRef = doc(db, 'users', uid);
+
+  for (const item of items) {
+    const ref = doc(db, 'users', uid, 'progress', item.slug);
+    await runTransaction(db, async (transaction) => {
+      const userSnapshot = await transaction.get(userRef);
+      const snapshot = await transaction.get(ref);
+      if (!userSnapshot.exists() || snapshot.exists()) return;
+
+      const counters = readCounters(userSnapshot.data().counters);
+      counters.exercises += 1;
+      const group = groupSlug(item.groupHref);
+      if (group) counters.byGroup[group] = (counters.byGroup[group] ?? 0) + 1;
+
+      transaction.set(ref, definedFields({ ...item, completedAt: item.completedAt || Date.now() }));
+      transaction.set(userRef, { counters, updatedAt: Date.now() }, { merge: true });
+    });
+  }
 }
 
 export async function isCompleted(uid: string, slug: string): Promise<boolean> {
@@ -148,14 +174,57 @@ export async function isCompleted(uid: string, slug: string): Promise<boolean> {
   return snapshot.exists();
 }
 
-export async function toggleCompleted(uid: string, item: Omit<ProgressItem, 'completedAt'>): Promise<boolean> {
-  const ref = userDoc(uid, 'progress', item.slug);
-  if (!ref) throw new Error('Firebase не настроен');
-  const snapshot = await getDoc(ref);
-  if (snapshot.exists()) {
-    await deleteDoc(ref);
-    return false;
-  }
-  await setDoc(ref, { ...definedFields({ ...item }), completedAt: Date.now() });
-  return true;
+/**
+ * Переключает отметку задания и держит счётчики профиля в согласии с ним:
+ * транзакция не даёт двойному клику посчитать задание дважды.
+ */
+export async function toggleCompleted(
+  uid: string,
+  item: Omit<ProgressItem, 'completedAt'>,
+): Promise<boolean> {
+  const db = firebaseDb();
+  if (!db) throw new Error('Firebase не настроен');
+  const userRef = doc(db, 'users', uid);
+  const ref = doc(db, 'users', uid, 'progress', item.slug);
+
+  return runTransaction(db, async (transaction) => {
+    const userSnapshot = await transaction.get(userRef);
+    const snapshot = await transaction.get(ref);
+    if (!userSnapshot.exists()) throw new Error('Firebase не настроен');
+
+    const counters = readCounters(userSnapshot.data().counters);
+
+    if (snapshot.exists()) {
+      transaction.delete(ref);
+      counters.exercises = Math.max(0, counters.exercises - 1);
+      const group = groupSlug(item.groupHref);
+      if (group) {
+        counters.byGroup[group] = Math.max(0, (counters.byGroup[group] ?? 0) - 1);
+      }
+      transaction.set(userRef, { counters, updatedAt: Date.now() }, { merge: true });
+      return false;
+    }
+
+    counters.exercises += 1;
+    const group = groupSlug(item.groupHref);
+    if (group) counters.byGroup[group] = (counters.byGroup[group] ?? 0) + 1;
+
+    const profile = userSnapshot.data();
+    const days = readDays(profile.days);
+    const today = dayKey();
+    bumpDay(days, today, 'e');
+
+    transaction.set(ref, definedFields({ ...item, completedAt: Date.now() }));
+    transaction.set(
+      userRef,
+      {
+        counters,
+        days: pruneDays(days),
+        streak: nextStreak(profile.streak, today),
+        updatedAt: Date.now(),
+      },
+      { merge: true },
+    );
+    return true;
+  });
 }

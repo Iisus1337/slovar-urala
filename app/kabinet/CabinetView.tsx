@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import AdminPanel from '@/components/AdminPanel';
 import { useAccess } from '@/components/AccessProvider';
+import Dashboard from '@/components/Dashboard';
 import { useAuth } from '@/components/AuthProvider';
 import FirebaseSetupNotice from '@/components/FirebaseSetupNotice';
 import {
@@ -15,7 +16,7 @@ import {
   type ProgressItem,
 } from '@/lib/userdata';
 
-type Tab = 'progress' | 'favorites' | 'admin';
+type Tab = 'overview' | 'progress' | 'favorites' | 'admin';
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -26,8 +27,8 @@ function formatDate(timestamp: number) {
 
 export default function CabinetView() {
   const { user, ready, configured, signOutUser } = useAuth();
-  const { can, profile } = useAccess();
-  const [tab, setTab] = useState<Tab>('progress');
+  const { can } = useAccess();
+  const [tab, setTab] = useState<Tab>('overview');
   const [progress, setProgress] = useState<ProgressItem[]>([]);
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
   const [error, setError] = useState('');
@@ -133,27 +134,16 @@ export default function CabinetView() {
           </div>
         </header>
 
-        <div className="cabinet__stats">
-          <div className="stat">
-            <span className="stat__value">{progress.length}</span>
-            <span className="stat__label">заданий пройдено</span>
-          </div>
-          <div className="stat">
-            <span className="stat__value">{favorites.length}</span>
-            <span className="stat__label">статей в избранном</span>
-          </div>
-          <div className="stat">
-            <span className="stat__value">{profile?.streak.current ?? 0}</span>
-            <span className="stat__label">дней подряд</span>
-          </div>
-          <div className="stat stat--wide">
-            <span className="stat__label">
-              Избранное и прогресс хранятся в облаке и доступны на любом устройстве.
-            </span>
-          </div>
-        </div>
-
         <div className="tabs" role="tablist" aria-label="Разделы кабинета">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'overview'}
+            className={`tabs__btn${tab === 'overview' ? ' is-active' : ''}`}
+            onClick={() => setTab('overview')}
+          >
+            Обзор
+          </button>
           <button
             type="button"
             role="tab"
@@ -188,6 +178,8 @@ export default function CabinetView() {
         </div>
 
         {error && <p className="form-note form-note--error">{error}</p>}
+
+        {tab === 'overview' ? <Dashboard progress={progress} /> : null}
 
         {tab === 'progress' &&
           (progress.length === 0 ? (

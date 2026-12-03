@@ -9,10 +9,20 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  runTransaction,
   setDoc,
   updateDoc,
   type Unsubscribe,
 } from 'firebase/firestore';
+import {
+  DAY_MS,
+  bumpDay,
+  dayKey,
+  nextStreak,
+  pruneDays,
+  readCounters,
+  readDays,
+} from './activity';
 import { firebaseDb } from './firebase';
 
 /** Заметка ученика к статье: users/{uid}/notes/{slug}. */
@@ -41,8 +51,6 @@ export type ReviewCard = {
   lastReviewedAt: number;
 };
 
-const DAY = 24 * 60 * 60 * 1000;
-
 function userDoc(uid: string, kind: string, id: string) {
   const db = firebaseDb();
   return db ? doc(db, 'users', uid, kind, id) : null;
@@ -55,41 +63,43 @@ function userCollection(uid: string, kind: string) {
 
 /* ------------------------------- прочитано -------------------------------- */
 
-/** Отмечает статью прочитанной — попадает в прогресс и учитывается в streak. */
-export async function markRead(uid: string, slug: string): Promise<void> {
-  const ref = userDoc(uid, 'read', slug);
-  if (!ref) return;
-  await setDoc(ref, { slug, readAt: Date.now() }, { merge: true });
-}
-
-/** Локальная дата в формате YYYY-MM-DD: «сегодня» по часовому поясу ученика. */
-function dayKey(date = new Date()): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
 /**
- * Обновляет streak в users/{uid}: одна серия за календарный день.
- * Ошибки записи не должны ломать чтение статьи, поэтому вызывающий код их глотает.
+ * Отмечает статью прочитанной: документ read/{slug} и счётчики в профиле.
+ * Транзакция не даёт посчитать статью дважды из двух открытых вкладок.
  */
-export async function touchStreak(uid: string): Promise<void> {
+export async function markRead(uid: string, slug: string, section?: string): Promise<void> {
   const db = firebaseDb();
   if (!db) return;
   const userRef = doc(db, 'users', uid);
-  const snapshot = await getDoc(userRef);
-  if (!snapshot.exists()) return;
+  const readRef = doc(db, 'users', uid, 'read', slug);
 
-  const today = dayKey();
-  const stored = snapshot.data().streak as
-    | { current?: number; best?: number; lastDay?: string }
-    | undefined;
-  if (stored?.lastDay === today) return;
+  await runTransaction(db, async (transaction) => {
+    const userSnapshot = await transaction.get(userRef);
+    const readSnapshot = await transaction.get(readRef);
+    if (!userSnapshot.exists() || readSnapshot.exists()) return;
 
-  const yesterday = dayKey(new Date(Date.now() - DAY));
-  const current = stored?.lastDay === yesterday ? (stored.current ?? 0) + 1 : 1;
-  const best = Math.max(stored?.best ?? 0, current);
-  await setDoc(userRef, { streak: { current, best, lastDay: today } }, { merge: true });
+    const now = Date.now();
+    const today = dayKey();
+    const profile = userSnapshot.data();
+    const counters = readCounters(profile.counters);
+    const days = readDays(profile.days);
+
+    counters.reads += 1;
+    if (section) counters.bySection[section] = (counters.bySection[section] ?? 0) + 1;
+    bumpDay(days, today, 'r');
+
+    transaction.set(readRef, { slug, readAt: now });
+    transaction.set(
+      userRef,
+      {
+        counters,
+        days: pruneDays(days),
+        streak: nextStreak(profile.streak, today),
+        updatedAt: now,
+      },
+      { merge: true },
+    );
+  });
 }
 
 /* --------------------------------- заметки -------------------------------- */
@@ -296,33 +306,58 @@ export async function gradeReview(
   slug: string,
   grade: 'again' | 'good',
 ): Promise<void> {
-  const ref = userDoc(uid, 'reviews', slug);
-  if (!ref) return;
-  const now = Date.now();
-  const snapshot = await getDoc(ref);
-  const data = snapshot.exists() ? snapshot.data() : null;
-  let interval = typeof data?.interval === 'number' ? data.interval : 0;
-  let ease = typeof data?.ease === 'number' ? data.ease : 2.5;
-  let reps = typeof data?.reps === 'number' ? data.reps : 0;
-  let dueAt: number;
+  const db = firebaseDb();
+  if (!db) return;
+  const userRef = doc(db, 'users', uid);
+  const ref = doc(db, 'users', uid, 'reviews', slug);
 
-  if (grade === 'again') {
-    interval = 0;
-    reps = 0;
-    ease = Math.max(1.3, ease - 0.2);
-    dueAt = now + 10 * 60 * 1000;
-  } else {
-    reps += 1;
-    interval = reps === 1 ? 1 : reps === 2 ? 3 : Math.max(1, Math.round(interval * ease));
-    ease = Math.min(2.8, ease + 0.05);
-    dueAt = now + interval * DAY;
-  }
+  await runTransaction(db, async (transaction) => {
+    const userSnapshot = await transaction.get(userRef);
+    const snapshot = await transaction.get(ref);
+    const now = Date.now();
+    const data = snapshot.exists() ? snapshot.data() : null;
+    let interval = typeof data?.interval === 'number' ? data.interval : 0;
+    let ease = typeof data?.ease === 'number' ? data.ease : 2.5;
+    let reps = typeof data?.reps === 'number' ? data.reps : 0;
+    let dueAt: number;
 
-  await setDoc(
-    ref,
-    { slug, dueAt, interval, ease, reps, lastReviewedAt: now },
-    { merge: true },
-  );
+    if (grade === 'again') {
+      interval = 0;
+      reps = 0;
+      ease = Math.max(1.3, ease - 0.2);
+      dueAt = now + 10 * 60 * 1000;
+    } else {
+      reps += 1;
+      interval = reps === 1 ? 1 : reps === 2 ? 3 : Math.max(1, Math.round(interval * ease));
+      ease = Math.min(2.8, ease + 0.05);
+      dueAt = now + interval * DAY_MS;
+    }
+
+    transaction.set(
+      ref,
+      { slug, dueAt, interval, ease, reps, lastReviewedAt: now },
+      { merge: true },
+    );
+
+    if (!userSnapshot.exists()) return;
+    const profile = userSnapshot.data();
+    const counters = readCounters(profile.counters);
+    const days = readDays(profile.days);
+    const today = dayKey();
+
+    counters.reviews += 1;
+    bumpDay(days, today, 'v');
+    transaction.set(
+      userRef,
+      {
+        counters,
+        days: pruneDays(days),
+        streak: nextStreak(profile.streak, today),
+        updatedAt: now,
+      },
+      { merge: true },
+    );
+  });
 }
 
 export async function resetReviews(uid: string): Promise<void> {

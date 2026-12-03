@@ -171,7 +171,7 @@ function EntryView({ slug }: { slug: string }) {
               )}
             </nav>
 
-            <ArticleExtras slug={entry.slug} title={entry.title} />
+            <ArticleExtras slug={entry.slug} title={entry.title} section={entry.section} />
           </article>
 
           <aside className="entry__aside">

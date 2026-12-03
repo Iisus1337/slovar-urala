@@ -7,6 +7,7 @@ import AuthProvider from '@/components/AuthProvider';
 import MobileNav from '@/components/MobileNav';
 import PwaSetup from '@/components/PwaSetup';
 import ThemeToggle from '@/components/ThemeToggle';
+import UserDataSync from '@/components/UserDataSync';
 import { getSections } from '@/lib/content';
 import './globals.css';
 
@@ -74,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <AuthProvider>
           <AccessProvider>
+          <UserDataSync />
           <header className="site-header">
           <div className="container site-header__inner">
             <Link href="/" className="brand" aria-label="Словарь Урала — на главную">
