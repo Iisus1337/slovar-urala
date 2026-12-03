@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${BASE}/`, changeFrequency: 'monthly', priority: 1 },
     { url: `${BASE}/poisk/`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${BASE}/karta/`, changeFrequency: 'monthly', priority: 0.8 },
     ...slugs.map((slug) => ({
       url: `${BASE}/${slug}/`,
       changeFrequency: 'yearly' as const,

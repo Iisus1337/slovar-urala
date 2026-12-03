@@ -1,3 +1,6 @@
+import Link from 'next/link';
+import { makeProjection, MAP_FRAME } from '@/lib/mapTypes';
+
 type MapPoint = { lat: string; lng: string; title?: string };
 
 const PlayIcon = () => (
@@ -40,11 +43,15 @@ export function VideoBlock({ src, title }: { src: string; title?: string }) {
   );
 }
 
-export function MapBlock({ point }: { point: MapPoint }) {
+export function MapBlock({ point, slug }: { point: MapPoint; slug?: string }) {
   const { lat, lng, title } = point;
-  const src = `https://yandex.ru/map-widget/v1/?ll=${encodeURIComponent(lng)},${encodeURIComponent(
-    lat,
-  )}&z=14&pt=${encodeURIComponent(lng)},${encodeURIComponent(lat)},pm2rdm`;
+  const latValue = Number(lat.replace(',', '.'));
+  const lngValue = Number(lng.replace(',', '.'));
+  const valid = Number.isFinite(latValue) && Number.isFinite(lngValue);
+  const position = valid
+    ? makeProjection(MAP_FRAME, 300, 190, 16).project(lngValue, latValue)
+    : null;
+  const label = title ? `${title} на карте` : 'На карте';
 
   return (
     <section className="media-block media-block--map">
@@ -52,29 +59,48 @@ export function MapBlock({ point }: { point: MapPoint }) {
         <span className="media-block__icon">
           <PinIcon />
         </span>
-        <h2 className="media-block__title">{title ? `${title} на карте` : 'На карте'}</h2>
+        <h2 className="media-block__title">{label}</h2>
       </header>
-      <div className="embed embed--map">
-        <iframe
-          src={src}
-          title={title ? `${title} на карте` : 'Яндекс Карта'}
-          loading="lazy"
-          allowFullScreen
-        />
+
+      <div className="map-mini">
+        <svg viewBox="0 0 300 190" role="img" aria-label={label}>
+          <rect className="map-mini__bg" x="0" y="0" width="300" height="190" />
+          {[75, 150, 225].map((x) => (
+            <line key={`v${x}`} className="map-mini__grid" x1={x} y1="0" x2={x} y2="190" />
+          ))}
+          {[63, 127].map((y) => (
+            <line key={`h${y}`} className="map-mini__grid" x1="0" y1={y} x2="300" y2={y} />
+          ))}
+          {position ? (
+            <>
+              <circle className="map-mini__ring" cx={position[0]} cy={position[1]} r="13" />
+              <circle className="map-mini__dot" cx={position[0]} cy={position[1]} r="4.5" />
+            </>
+          ) : (
+            <text className="map-mini__fallback" x="150" y="98" textAnchor="middle">
+              Координаты не распознаны
+            </text>
+          )}
+        </svg>
       </div>
-      <p className="embed__caption">
+
+      <div className="media-block__actions">
+        {slug && (
+          <Link className="media-block__button" href={`/karta/?slug=${encodeURIComponent(slug)}`}>
+            Показать на карте Урала →
+          </Link>
+        )}
         <a
           className="embed__link"
-          href={`https://yandex.ru/maps/?ll=${encodeURIComponent(lng)},${encodeURIComponent(lat)}&z=14&pt=${encodeURIComponent(
-            lng,
-          )},${encodeURIComponent(lat)}`}
+          href={`https://yandex.ru/maps/?ll=${encodeURIComponent(lng)},${encodeURIComponent(
+            lat,
+          )}&z=14&pt=${encodeURIComponent(lng)},${encodeURIComponent(lat)}`}
           target="_blank"
           rel="noreferrer noopener"
         >
-          Открыть в Яндекс Картах
-          <span aria-hidden>↗</span>
+          Открыть в Яндекс Картах <span aria-hidden>↗</span>
         </a>
-      </p>
+      </div>
     </section>
   );
 }

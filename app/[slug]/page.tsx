@@ -142,7 +142,7 @@ function EntryView({ slug }: { slug: string }) {
 
               {entry.video && <VideoBlock src={entry.video} title={entry.title} />}
 
-              {entry.map && <MapBlock point={entry.map} />}
+              {entry.map && <MapBlock point={entry.map} slug={entry.slug} />}
             </LiveArticle>
 
             <nav className="pager" aria-label="Соседние статьи">
