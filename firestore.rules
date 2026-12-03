@@ -47,6 +47,16 @@ service cloud.firestore {
             || l == 'editor' || l == 'content_manager' || l == 'admin');
     }
 
+    // Роль из приглашения invites/{почта}; пусто, если приглашения нет.
+    function inviteRole(email) {
+      let path = /databases/$(database)/documents/invites/$(email);
+      return exists(path) && 'role' in get(path).data ? get(path).data.role : '';
+    }
+
+    function staffRole(value) {
+      return value == 'teacher' || value == 'content_manager' || value == 'admin';
+    }
+
     // Поля и размеры урока: ссылки на статьи, задания и тесты, без текстов.
     function validLesson() {
       return request.resource.data.keys().hasOnly(
@@ -83,6 +93,12 @@ service cloud.firestore {
 
       allow update: if isOwner(userId)
         && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email;
+
+      // Приглашённый забирает роль сам — только ту, что записана в приглашении.
+      allow update: if isOwner(userId)
+        && staffRole(inviteRole(request.auth.token.email.lower()))
+        && request.resource.data.role == inviteRole(request.auth.token.email.lower())
         && request.resource.data.email == resource.data.email;
 
       allow update: if isAdmin()
@@ -215,7 +231,10 @@ service cloud.firestore {
     match /invites/{email} {
       allow get: if isAdmin() || (signedIn() && request.auth.token.email.lower() == email);
       allow list: if isAdmin();
-      allow create, update: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'role', 'createdAt', 'createdBy'])
+        && request.resource.data.email == email
+        && staffRole(request.resource.data.role);
       allow delete: if isAdmin() || (signedIn() && request.auth.token.email.lower() == email);
     }
 

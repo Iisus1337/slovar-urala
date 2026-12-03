@@ -6,6 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { firebaseDb } from '@/lib/firebase';
 import { hasPermission, highestRole, normalizeRole, type Permission, type Role } from '@/lib/permissions';
 import { ensureProfile, subscribeProfile, type UserProfile } from '@/lib/profile';
+import { claimInvite } from '@/lib/roles';
 
 type AccessState = {
   /** Роль пользователя; null — гость. */
@@ -31,6 +32,7 @@ export default function AccessProvider({ children }: { children: React.ReactNode
   const [profileReady, setProfileReady] = useState(false);
   const [legacyReady, setLegacyReady] = useState(false);
   const attempted = useRef(new Set<string>());
+  const claimed = useRef(new Set<string>());
 
   useEffect(() => {
     const db = firebaseDb();
@@ -56,6 +58,12 @@ export default function AccessProvider({ children }: { children: React.ReactNode
           attempted.current.add(user.uid);
           void ensureProfile(user).catch(() => {
             /* правила ещё не опубликованы или нет сети — роль будет student */
+          });
+        }
+        if (next && user.email && !claimed.current.has(user.uid)) {
+          claimed.current.add(user.uid);
+          void claimInvite(user.uid, user.email).catch(() => {
+            /* приглашения нет — роль остаётся прежней */
           });
         }
       },
