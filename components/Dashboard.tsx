@@ -191,7 +191,7 @@ export default function Dashboard({ progress }: Props) {
         </div>
         <div className="dash__stat">
           <span className="dash__num">{todayReviews}</span>
-          <span className="dash__label">слов повторено сегодня · всего {reviews}</span>
+          <span className="dash__label">повторений сегодня · слов в повторении {reviews}</span>
         </div>
       </section>
 
