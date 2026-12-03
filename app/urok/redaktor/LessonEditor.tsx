@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAccess } from '@/components/AccessProvider';
 import { useAuth } from '@/components/AuthProvider';
 import FirebaseSetupNotice from '@/components/FirebaseSetupNotice';
-import { articleHref, listArticlesOnce } from '@/lib/articles';
+import { articleHref, listPublishedArticlesOnce } from '@/lib/articles';
 import {
   LESSON_ITEMS_MAX,
   deleteLesson,
@@ -97,7 +97,7 @@ export default function LessonEditor() {
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    listArticlesOnce()
+    listPublishedArticlesOnce()
       .then((list) => {
         if (!alive) return;
         setEdited(

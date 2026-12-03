@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { fetchArticle, normalizeAudioUrl, type ArticleDoc } from '@/lib/articles';
+import { articleStatus, fetchArticle, normalizeAudioUrl, type ArticleDoc } from '@/lib/articles';
 import AudioPlayer from './AudioPlayer';
 import GrammarNote from './GrammarNote';
 import { MapBlock, VideoBlock } from './MediaBlocks';
@@ -45,6 +45,9 @@ export default function LiveArticle({ slug, eyebrow, title, subtitle, audio, fav
       {shownAudio ? <AudioPlayer src={shownAudio} /> : null}
 
       <header className="entry__head">
+        {override && articleStatus(override) === 'draft' ? (
+          <p className="status status--draft">Черновик — виден только редакции</p>
+        ) : null}
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1 className="entry__title">
           <StressedTitle text={shownTitle} />

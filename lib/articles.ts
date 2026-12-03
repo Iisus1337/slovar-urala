@@ -7,7 +7,9 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  query,
   setDoc,
+  where,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { firebaseDb } from './firebase';
@@ -15,6 +17,8 @@ import { firebaseDb } from './firebase';
 export type ArticlePhoto = { src: string; alt?: string };
 
 export type ArticleMap = { lat: string; lng: string; title?: string };
+
+export type ArticleStatus = 'draft' | 'published';
 
 /** Статья, созданная или изменённая в конструкторе. */
 export type ArticleDoc = {
@@ -31,6 +35,8 @@ export type ArticleDoc = {
   updatedAt: number;
   updatedBy?: string;
   isNew?: boolean;
+  /** Черновик видит только редакция; у старых статей поля нет. */
+  status?: ArticleStatus;
 };
 
 /** Ссылка на озвучку: Dropbox отдаёт файл только по ссылке с dl=1. */
@@ -46,6 +52,11 @@ export function normalizeAudioUrl(value: string | undefined): string {
 /** Слаг для адреса статьи: новые живут в /statya/, существующие — по своему адресу. */
 export function articleHref(slug: string, isNew?: boolean): string {
   return isNew ? `/statya/?slug=${encodeURIComponent(slug)}` : `/${slug}/`;
+}
+
+/** Статья без статуса — старая, она уже опубликована. */
+export function articleStatus(article: { status?: string } | null | undefined): ArticleStatus {
+  return article?.status === 'draft' ? 'draft' : 'published';
 }
 
 const TRANSLIT: Record<string, string> = {
@@ -75,10 +86,24 @@ export async function fetchArticle(slug: string): Promise<ArticleDoc | null> {
   return snapshot.exists() ? (snapshot.data() as ArticleDoc) : null;
 }
 
+/** Firestore не принимает undefined: пустые поля (фото, видео, карта) убираем. */
+function withoutUndefined<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item) => withoutUndefined(item)) as unknown as T;
+  if (value && typeof value === 'object') {
+    const result: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      if (item === undefined) continue;
+      result[key] = withoutUndefined(item);
+    }
+    return result as T;
+  }
+  return value;
+}
+
 export async function saveArticle(article: ArticleDoc): Promise<void> {
   const db = firebaseDb();
   if (!db) throw new Error('Firebase не настроен');
-  await setDoc(doc(db, 'articles', article.slug), article);
+  await setDoc(doc(db, 'articles', article.slug), withoutUndefined(article));
 }
 
 export async function deleteArticle(slug: string): Promise<void> {
@@ -95,6 +120,19 @@ export async function listArticlesOnce(): Promise<ArticleDoc[]> {
   return snapshot.docs.map((item) => item.data() as ArticleDoc);
 }
 
+/**
+ * Опубликованные статьи — для разделов, поиска и конструктора уроков:
+ * черновики не должны появляться на сайте и в списках выбора.
+ */
+export async function listPublishedArticlesOnce(): Promise<ArticleDoc[]> {
+  const db = firebaseDb();
+  if (!db) return [];
+  const snapshot = await getDocs(
+    query(collection(db, 'articles'), where('status', '==', 'published')),
+  );
+  return snapshot.docs.map((item) => item.data() as ArticleDoc);
+}
+
 /** Все статьи конструктора: нужны и списку раздела, и поиску, и редакции. */
 export function subscribeArticles(next: (items: ArticleDoc[]) => void, error?: () => void): Unsubscribe {
   const db = firebaseDb();
@@ -104,6 +142,26 @@ export function subscribeArticles(next: (items: ArticleDoc[]) => void, error?: (
   }
   return onSnapshot(
     collection(db, 'articles'),
+    (snapshot) => {
+      const items = snapshot.docs.map((item) => item.data() as ArticleDoc);
+      next(items.sort((a, b) => a.title.localeCompare(b.title, 'ru')));
+    },
+    () => error?.(),
+  );
+}
+
+/** Подписка только на опубликованные статьи — для публичных списков. */
+export function subscribePublishedArticles(
+  next: (items: ArticleDoc[]) => void,
+  error?: () => void,
+): Unsubscribe {
+  const db = firebaseDb();
+  if (!db) {
+    next([]);
+    return () => {};
+  }
+  return onSnapshot(
+    query(collection(db, 'articles'), where('status', '==', 'published')),
     (snapshot) => {
       const items = snapshot.docs.map((item) => item.data() as ArticleDoc);
       next(items.sort((a, b) => a.title.localeCompare(b.title, 'ru')));

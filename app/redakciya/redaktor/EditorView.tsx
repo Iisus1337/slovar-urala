@@ -13,12 +13,14 @@ import { useAccess } from '@/components/AccessProvider';
 import {
   articleErrorText,
   articleHref,
+  articleStatus,
   deleteArticle,
   fetchArticle,
   normalizeAudioUrl,
   saveArticle,
   slugify,
   type ArticleDoc,
+  type ArticleStatus,
 } from '@/lib/articles';
 import { markdownToHtml } from '@/lib/markdown';
 
@@ -28,6 +30,7 @@ type Form = {
   title: string;
   subtitle: string;
   section: string;
+  status: ArticleStatus;
   body: string;
   video: string;
   audio: string;
@@ -41,6 +44,7 @@ const EMPTY: Form = {
   title: '',
   subtitle: '',
   section: '',
+  status: 'draft',
   body: '',
   video: '',
   audio: '',
@@ -145,6 +149,7 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
         title: data.title ?? '',
         subtitle: data.subtitle ?? '',
         section: data.section ?? sections[0]?.slug ?? '',
+        status: articleStatus(data),
         body: data.body ?? '',
         video: data.video ?? '',
         audio: data.audio ?? '',
@@ -198,6 +203,7 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
         title,
         subtitle: form.subtitle.trim() || undefined,
         section: form.section,
+        status: form.status,
         body: form.body.trim(),
         bodyHtml: markdownToHtml(form.body),
         photo: form.photoSrc.trim() ? { src: form.photoSrc.trim(), alt: form.photoAlt.trim() } : undefined,
@@ -212,7 +218,11 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
       setSlug(nextSlug);
       setForm((current) => ({ ...current, title }));
       setHasOverride(true);
-      setSaved('Сохранено. Статья уже видна на сайте.');
+      setSaved(
+        form.status === 'published'
+          ? 'Сохранено. Статья уже видна на сайте.'
+          : 'Черновик сохранён — его видит только редакция.',
+      );
     } catch (caught) {
       setError(articleErrorText(caught, 'Не удалось сохранить статью. Попробуйте ещё раз.'));
     } finally {
@@ -385,6 +395,24 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
             </section>
 
             <aside className="editor__side">
+              <label className="field">
+                <span>Статус статьи</span>
+                <select
+                  value={form.status}
+                  onChange={(event) =>
+                    set('status', event.target.value === 'draft' ? 'draft' : 'published')
+                  }
+                >
+                  <option value="draft">Черновик — виден только редакции</option>
+                  <option value="published">Опубликована — видна всем</option>
+                </select>
+              </label>
+              <p className="field__hint">
+                {form.status === 'draft'
+                  ? 'Черновик не попадает в разделы, поиск и по прямой ссылке — его видит только редакция.'
+                  : 'Опубликованная статья сразу появляется в разделе, поиске и по ссылке.'}
+              </p>
+
               <label className="field">
                 <span>Раздел словаря</span>
                 <select value={form.section} onChange={(event) => set('section', event.target.value)}>

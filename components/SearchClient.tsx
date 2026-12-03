@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { listArticlesOnce } from '@/lib/articles';
+import { listPublishedArticlesOnce } from '@/lib/articles';
 
 export type SearchItem = {
   slug: string;
@@ -164,7 +164,7 @@ export default function SearchClient({ count }: { count: number }) {
           fetch('/data/sections.json')
             .then((response) => (response.ok ? response.json() : []))
             .catch(() => []),
-          listArticlesOnce(),
+          listPublishedArticlesOnce(),
         ]);
         if (!aliveRef.current) return;
         const titles = new Map<string, string>(

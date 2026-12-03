@@ -3130,6 +3130,40 @@ input {
   font-size: 13px;
 }
 
+/* Статус статьи: черновик или опубликована. */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.status--draft {
+  background: rgba(164, 111, 60, 0.14);
+  color: #8a5a2b;
+}
+
+.status--published {
+  background: rgba(13, 74, 55, 0.1);
+  color: #0d4a37;
+}
+
+:root[data-theme='dark'] .status--draft {
+  background: rgba(230, 196, 143, 0.16);
+  color: #e6c48f;
+}
+
+:root[data-theme='dark'] .status--published {
+  background: rgba(47, 157, 116, 0.18);
+  color: #7dd3ae;
+}
+
 .admin__invite {
   display: flex;
   flex-wrap: wrap;

@@ -5,9 +5,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import FirebaseSetupNotice from '@/components/FirebaseSetupNotice';
 import { useAccess } from '@/components/AccessProvider';
-import { articleHref, listArticlesOnce, type ArticleDoc } from '@/lib/articles';
+import {
+  articleHref,
+  articleStatus,
+  listArticlesOnce,
+  type ArticleDoc,
+  type ArticleStatus,
+} from '@/lib/articles';
 
 type IndexItem = { slug: string; title: string; section: string };
+type Filter = 'all' | 'draft' | 'published';
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: 'all', label: 'Все' },
+  { key: 'published', label: 'Опубликованные' },
+  { key: 'draft', label: 'Черновики' },
+];
 
 const norm = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -17,6 +29,7 @@ export default function RedactionView() {
   const [index, setIndex] = useState<IndexItem[]>([]);
   const [edited, setEdited] = useState<ArticleDoc[]>([]);
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -41,17 +54,34 @@ export default function RedactionView() {
 
   const allowed = can('edit_articles');
 
+  const drafts = useMemo(
+    () => edited.filter((item) => articleStatus(item) === 'draft').length,
+    [edited],
+  );
+
   const items = useMemo(() => {
-    const map = new Map<string, { slug: string; title: string; section: string; isNew: boolean }>();
-    for (const item of index) map.set(item.slug, { ...item, isNew: false });
+    const map = new Map<
+      string,
+      { slug: string; title: string; section: string; isNew: boolean; status: ArticleStatus }
+    >();
+    for (const item of index) {
+      map.set(item.slug, { ...item, isNew: false, status: 'published' });
+    }
     for (const item of edited) {
-      map.set(item.slug, { slug: item.slug, title: item.title, section: item.section, isNew: Boolean(item.isNew) });
+      map.set(item.slug, {
+        slug: item.slug,
+        title: item.title,
+        section: item.section,
+        isNew: Boolean(item.isNew),
+        status: articleStatus(item),
+      });
     }
     const q = norm(query.trim());
     return [...map.values()]
+      .filter((item) => filter === 'all' || item.status === filter)
       .filter((item) => !q || norm(item.title).includes(q) || norm(item.slug).includes(q))
       .sort((a, b) => a.title.localeCompare(b.title, 'ru'));
-  }, [index, edited, query]);
+  }, [index, edited, query, filter]);
 
   if (!configured) {
     return (
@@ -108,12 +138,28 @@ export default function RedactionView() {
             <p className="cabinet__email">
               Всего в словаре: {index.length}
               {edited.length ? ` · изменено в конструкторе: ${edited.length}` : ''}
+              {drafts ? ` · черновиков: ${drafts}` : ''}
             </p>
           </div>
           <Link className="btn btn--accent" href="/redakciya/redaktor/?new=1">
             Новая статья
           </Link>
         </header>
+
+        <div className="tabs" role="tablist" aria-label="Статус статей">
+          {FILTERS.map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === entry.key}
+              className={`tabs__btn${filter === entry.key ? ' is-active' : ''}`}
+              onClick={() => setFilter(entry.key)}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
 
         <label className="field editor__search">
           <span>Поиск по названию</span>
@@ -130,7 +176,10 @@ export default function RedactionView() {
               <Link className="cabinet__item-main" href={`/redakciya/redaktor/?slug=${encodeURIComponent(item.slug)}`}>
                 <span className="cabinet__item-title">{item.title}</span>
                 <span className="cabinet__item-meta">
-                  /{item.slug}/ · {item.isNew ? 'создана в конструкторе' : 'из файлов сайта'}
+                  /{item.slug}/ · {item.isNew ? 'создана в конструкторе' : 'из файлов сайта'}{' '}
+                  <span className={`status status--${item.status}`}>
+                    {item.status === 'draft' ? 'черновик' : 'опубликована'}
+                  </span>
                 </span>
               </Link>
               <a className="cabinet__remove" href={articleHref(item.slug, item.isNew)}>
@@ -147,7 +196,11 @@ export default function RedactionView() {
         {items.length === 0 ? (
           <div className="cabinet__empty">
             <h2>Ничего не найдено</h2>
-            <p>Проверьте написание или создайте новую статью.</p>
+            <p>
+              {filter === 'draft'
+                ? 'Черновиков пока нет — сохраните статью со статусом «Черновик».'
+                : 'Проверьте написание, смените фильтр или создайте новую статью.'}
+            </p>
           </div>
         ) : null}
       </div>

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import ArticleExtras from '@/components/ArticleExtras';
 import AudioPlayer from '@/components/AudioPlayer';
 import { MapBlock, VideoBlock } from '@/components/MediaBlocks';
-import { fetchArticle, normalizeAudioUrl, type ArticleDoc } from '@/lib/articles';
+import { articleStatus, fetchArticle, normalizeAudioUrl, type ArticleDoc } from '@/lib/articles';
 
 type SectionInfo = { slug: string; title: string };
 
@@ -97,6 +97,10 @@ export default function ArticlePageView() {
 
         <div className="entry__grid">
           <article>
+            {articleStatus(article) === 'draft' ? (
+              <p className="status status--draft">Черновик — виден только редакции</p>
+            ) : null}
+
             {article.audio ? <AudioPlayer src={normalizeAudioUrl(article.audio)} /> : null}
 
             <header className="entry__head">

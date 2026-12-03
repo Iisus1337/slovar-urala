@@ -159,13 +159,25 @@ service cloud.firestore {
       }
     }
 
-    // Статьи, созданные и изменённые в конструкторе: читать может любой,
-    // писать — только контент-менеджер или администратор.
+    // Статьи конструктора: опубликованные читает любой, черновик — только
+    // редакция. Публичные списки запрашивают status == 'published', поэтому
+    // правило проверяет каждый документ отдельно; старые статьи без поля
+    // status считаются опубликованными.
     // Удаление проверяем отдельно: при delete request.resource равен null,
     // и любое обращение к request.resource.data отклоняет запрос.
     match /articles/{slug} {
-      allow read: if true;
-      allow create, update: if isManager() && request.resource.data.slug == slug;
+      allow get: if isManager()
+        || !('status' in resource.data)
+        || resource.data.status == 'published';
+
+      allow list: if isManager()
+        || !('status' in resource.data)
+        || resource.data.status == 'published';
+
+      allow create, update: if isManager()
+        && request.resource.data.slug == slug
+        && request.resource.data.status in ['draft', 'published'];
+
       allow delete: if isManager();
     }
 

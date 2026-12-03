@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { articleHref, listArticlesOnce } from '@/lib/articles';
+import { articleHref, listPublishedArticlesOnce } from '@/lib/articles';
 import { sortLetters } from '@/lib/alphabet';
 
 type Item = { slug: string; title: string; subtitle?: string; letter: string; isNew?: boolean };
@@ -22,7 +22,7 @@ export default function SectionBrowser({ entries, section }: { entries: Item[]; 
   useEffect(() => {
     if (!section) return;
     let alive = true;
-    listArticlesOnce()
+    listPublishedArticlesOnce()
       .then((items) => {
         if (!alive) return;
         setLive(
