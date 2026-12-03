@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useAccess } from '@/components/AccessProvider';
 import { useAuth } from '@/components/AuthProvider';
+import { COUNTERS_VERSION, initCounters } from '@/lib/backfill';
 import { syncGuestData } from '@/lib/sync';
 
 /**
@@ -17,10 +18,15 @@ export default function UserDataSync() {
   useEffect(() => {
     if (!user || !ready || !profile || started.current.has(user.uid)) return;
     started.current.add(user.uid);
-    void syncGuestData(user.uid).catch(() => {
-      /* не удалось — локальные данные остаются и перенесутся позже */
-      started.current.delete(user.uid);
-    });
+    void (async () => {
+      try {
+        if (profile.countersVersion < COUNTERS_VERSION) await initCounters(user.uid);
+        await syncGuestData(user.uid);
+      } catch {
+        /* не удалось — локальные данные остаются и перенесутся позже */
+        started.current.delete(user.uid);
+      }
+    })();
   }, [user, ready, profile]);
 
   return null;

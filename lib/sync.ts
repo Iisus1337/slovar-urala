@@ -52,7 +52,7 @@ export async function syncGuestData(uid: string): Promise<boolean> {
             slug: word.slug,
             title: word.title,
             section: word.section,
-            known: word.known,
+            ...(word.known ? { known: true } : {}),
             addedAt: word.addedAt,
             updatedAt: Date.now(),
           },

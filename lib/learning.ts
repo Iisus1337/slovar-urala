@@ -345,7 +345,7 @@ export async function gradeReview(
     const days = readDays(profile.days);
     const today = dayKey();
 
-    counters.reviews += 1;
+    if (!snapshot.exists()) counters.reviews += 1;
     bumpDay(days, today, 'v');
     transaction.set(
       userRef,

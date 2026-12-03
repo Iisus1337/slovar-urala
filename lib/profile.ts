@@ -2,7 +2,13 @@
 
 import { doc, onSnapshot, runTransaction, type Unsubscribe } from 'firebase/firestore';
 import { firebaseDb } from './firebase';
-import { readCounters, readDays, type ActivityCounters, type ActivityDays } from './activity';
+import {
+  count,
+  readCounters,
+  readDays,
+  type ActivityCounters,
+  type ActivityDays,
+} from './activity';
 import { normalizeRole, type Role } from './permissions';
 
 /** Профиль пользователя: документ users/{uid}. */
@@ -15,6 +21,7 @@ export type UserProfile = {
   streak: { current: number; best: number; lastDay: string };
   counters: ActivityCounters;
   days: ActivityDays;
+  countersVersion: number;
 };
 
 export function profileFromData(data: Record<string, unknown> | null | undefined): UserProfile | null {
@@ -33,6 +40,7 @@ export function profileFromData(data: Record<string, unknown> | null | undefined
     },
     counters: readCounters(data.counters),
     days: readDays(data.days),
+    countersVersion: count(data.countersVersion),
   };
 }
 
