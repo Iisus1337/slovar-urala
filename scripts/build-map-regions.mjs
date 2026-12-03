@@ -1,5 +1,5 @@
 /**
- * Готовит контуры 8 регионов Урала из Natural Earth (admin-1, 1:50 млн).
+ * Готовит контуры 8 регионов Урала из Natural Earth (admin-1, 1:10 млн).
  *
  * Запускается вручную, нужен интернет:  node scripts/build-map-regions.mjs
  * Результат public/data/ural-regions.json коммитится, поэтому сам сайт
@@ -9,16 +9,16 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const SOURCE =
-  'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_1_states_provinces.geojson';
-const CACHE = '.cache/ne_50m_admin_1.geojson';
+  'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson';
+const CACHE = '.cache/ne_10m_admin_1.geojson';
 const OUT = 'public/data/ural-regions.json';
 
 /** Упрощение Дугласа–Пекера: выкидывает точки, почти лежащие на отрезке. */
-const EPSILON = 0.028;
+const EPSILON = 0.0035;
 /** Совсем маленькие островки и анклавы на такой карте только шумят. */
-const MIN_AREA = 0.012;
-/** До 0.001° — это примерно 100 м, точнее для схемы не нужно. */
-const ROUND = 3;
+const MIN_AREA = 0.002;
+/** До 0.0001° — это примерно 10 м, точнее для схемы не нужно. */
+const ROUND = 4;
 
 const REGIONS = [
   { source: 'Sverdlovsk', slug: 'sverdlovskaya', name: 'Свердловская область', short: 'Свердловская' },
@@ -125,7 +125,7 @@ const bbox = [
 ].map((value) => Number(value.toFixed(3)));
 
 const body = JSON.stringify({
-  source: 'Natural Earth 1:50m admin-1, naturalearthdata.com (public domain)',
+  source: 'Natural Earth 1:10m admin-1, naturalearthdata.com (public domain)',
   bbox,
   regions,
 });

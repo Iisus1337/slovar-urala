@@ -15,8 +15,8 @@ type View = { x: number; y: number; w: number; h: number };
 type Placed = MapPoint & { x: number; y: number };
 type RegionsFile = { bbox: [number, number, number, number]; regions: MapRegion[] };
 
-const ZOOM_MAX = 5.5;
-const ZOOM_STEP = 1.8;
+const ZOOM_MAX = 24;
+const ZOOM_STEP = 2;
 
 const SECTION_COLORS: Record<string, string> = {
   География: '#1f5b7a',
@@ -54,6 +54,60 @@ export default function MapClient({
 
   const dragRef = useRef<{ px: number; py: number; view: View; scale: number } | null>(null);
   const initialized = useRef(false);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const latest = useRef<{
+    view: View | null;
+    zoom: number;
+    size: { width: number; height: number };
+  } | null>(null);
+
+  // Колесо мыши приближает к точке под курсором: так плотные места разбираются быстрее.
+  useEffect(() => {
+    const node = svgRef.current;
+    if (!node) return;
+    const onWheel = (event: WheelEvent) => {
+      const state = latest.current;
+      const current = state?.view;
+      if (!state || !current) return;
+      event.preventDefault();
+      const next = clamp(state.zoom * Math.exp(-event.deltaY * 0.0015), 1, ZOOM_MAX);
+      if (Math.abs(next - state.zoom) < 0.001) return;
+      const rect = node.getBoundingClientRect();
+      const px = current.x + ((event.clientX - rect.left) / rect.width) * current.w;
+      const py = current.y + ((event.clientY - rect.top) / rect.height) * current.h;
+      const fx = clamp((px - current.x) / current.w, 0, 1);
+      const fy = clamp((py - current.y) / current.h, 0, 1);
+      const w = state.size.width / next;
+      const h = state.size.height / next;
+      setZoom(next);
+      setView(
+        next <= 1
+          ? null
+          : {
+              x: clamp(px - fx * w, 0, state.size.width - w),
+              y: clamp(py - fy * h, 0, state.size.height - h),
+              w,
+              h,
+            },
+      );
+    };
+    node.addEventListener('wheel', onWheel, { passive: false });
+    return () => node.removeEventListener('wheel', onWheel);
+  }, []);
+
+  // Размеры меток и подписей задаём в экранных пикселях: для этого нужна
+  // настоящая ширина канвы, а не ширина проекции.
+  const [pxWidth, setPxWidth] = useState(0);
+
+  useEffect(() => {
+    const node = svgRef.current;
+    if (!node) return;
+    const update = () => setPxWidth(node.getBoundingClientRect().width);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -102,7 +156,9 @@ export default function MapClient({
 
   const fullView = useMemo(() => ({ x: 0, y: 0, w: size.width, h: size.height }), [size]);
   const activeView = view ?? fullView;
-  const unit = activeView.w / size.width;
+  const unit = activeView.w / (pxWidth || size.width);
+
+  latest.current = { view, zoom, size };
 
   const placed = useMemo<Placed[]>(
     () =>
@@ -134,17 +190,18 @@ export default function MapClient({
   );
 
   const graticule = useMemo(() => {
+    const step = zoom < 2.5 ? 2 : zoom < 6 ? 1 : zoom < 12 ? 0.5 : 0.25;
     const lines: { x1: number; y1: number; x2: number; y2: number }[] = [];
-    for (let lng = Math.ceil(bounds.lngMin / 2) * 2; lng < bounds.lngMax; lng += 2) {
+    for (let lng = Math.ceil(bounds.lngMin / step) * step; lng < bounds.lngMax; lng += step) {
       const [x] = project(lng, bounds.latMin);
       lines.push({ x1: x, y1: 0, x2: x, y2: size.height });
     }
-    for (let lat = Math.ceil(bounds.latMin / 2) * 2; lat < bounds.latMax; lat += 2) {
+    for (let lat = Math.ceil(bounds.latMin / step) * step; lat < bounds.latMax; lat += step) {
       const [, y] = project(bounds.lngMin, lat);
       lines.push({ x1: 0, y1: y, x2: size.width, y2: y });
     }
     return lines;
-  }, [bounds, project, size]);
+  }, [bounds, project, size, zoom]);
 
   const ridge = useMemo(() => {
     const dots: string[] = [];
@@ -271,7 +328,8 @@ export default function MapClient({
     <div className="map">
       <div className="map__canvas">
         <svg
-          viewBox={`${activeView.x.toFixed(1)} ${activeView.y.toFixed(1)} ${activeView.w.toFixed(1)} ${activeView.h.toFixed(1)}`}
+          ref={svgRef}
+          viewBox={`${activeView.x.toFixed(2)} ${activeView.y.toFixed(2)} ${activeView.w.toFixed(2)} ${activeView.h.toFixed(2)}`}
           role="group"
           aria-label="Схематичная карта Урала со статьями словаря"
           className={dragging ? 'is-dragging' : undefined}
@@ -293,6 +351,7 @@ export default function MapClient({
               <line
                 key={index}
                 className="map__graticule"
+                vectorEffect="non-scaling-stroke"
                 x1={line.x1}
                 y1={line.y1}
                 x2={line.x2}
@@ -307,37 +366,38 @@ export default function MapClient({
                 key={region.slug}
                 d={region.d}
                 fillRule="evenodd"
+                vectorEffect="non-scaling-stroke"
                 className={region.alt ? 'map__region map__region--alt' : 'map__region'}
               />
             ))}
           </g>
 
           <g aria-hidden>
-            {ridge && <path className="map__ridge" d={ridge} />}
+            {ridge && <path className="map__ridge" vectorEffect="non-scaling-stroke" d={ridge} />}
             {ridge && (
               <text
                 className="map__ridge-label"
-                x={ridgeLabel[0] + 14}
+                x={ridgeLabel[0] + 14 * unit}
                 y={ridgeLabel[1]}
                 textAnchor="middle"
-                transform={`rotate(-78 ${ridgeLabel[0] + 14} ${ridgeLabel[1]})`}
+                style={{ fontSize: 11 * unit }}
+                transform={`rotate(-78 ${ridgeLabel[0] + 14 * unit} ${ridgeLabel[1]})`}
               >
                 Уральский хребет
               </text>
             )}
-            {zoom < 3.2 &&
-              regionShapes.map((region) => (
-                <text
-                  key={region.slug}
-                  className="map__region-label"
-                  x={region.label[0]}
-                  y={region.label[1]}
-                  textAnchor="middle"
-                  style={{ fontSize: 16 * unit }}
-                >
-                  {region.name}
-                </text>
-              ))}
+            {regionShapes.map((region) => (
+              <text
+                key={region.slug}
+                className="map__region-label"
+                x={region.label[0]}
+                y={region.label[1]}
+                textAnchor="middle"
+                style={{ fontSize: 16 * unit }}
+              >
+                {region.name}
+              </text>
+            ))}
           </g>
 
           {visible.map((point) => {
@@ -368,10 +428,11 @@ export default function MapClient({
                 onFocus={() => setHovered(point.slug)}
                 onBlur={() => setHovered((current) => (current === point.slug ? null : current))}
               >
+                <circle cx={point.x} cy={point.y} r={11 * unit} fill="transparent" />
                 <circle
                   cx={point.x}
                   cy={point.y}
-                  r={(isActive ? 8.6 : isHover ? 7 : 4.4) * unit}
+                  r={(isActive ? 9 : isHover ? 7 : 4) * unit}
                   fill={color}
                   fillOpacity={isActive || isHover ? 1 : 0.72}
                   stroke="#fdfbf6"
@@ -381,7 +442,7 @@ export default function MapClient({
                   <circle
                     cx={point.x}
                     cy={point.y}
-                    r={13.5 * unit}
+                    r={14 * unit}
                     fill="none"
                     stroke={color}
                     strokeWidth={1.3 * unit}
@@ -392,9 +453,9 @@ export default function MapClient({
                   <text
                     className="map__marker-label"
                     x={point.x}
-                    y={point.y - 16 * unit}
+                    y={point.y - 20 * unit}
                     textAnchor="middle"
-                    style={{ fontSize: 15 * unit }}
+                    style={{ fontSize: 17 * unit, strokeWidth: 3.2 * unit }}
                   >
                     {point.title}
                   </text>

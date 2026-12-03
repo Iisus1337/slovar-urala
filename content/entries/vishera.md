@@ -4,7 +4,7 @@ subtitle: "-ы, им.собств., сущ., ж., ед.; мн.: вишеры; п
 section: "geographia"
 audio: "/audio/vishera.m4a"
 video: "https://vkvideo.ru/video_ext.php?oid=-3551694&id=456259632&hd=2"
-map: "62.482385,51.453658"
+map: "60.78,57.89"
 mapTitle: "ВИШЕРА"
 ---
 ![](/images/tild6637-6239-4366-b336-666436646635__6027494.jpg)

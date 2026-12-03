@@ -4,7 +4,7 @@ subtitle: "им.собств.; гуманита́рный, -ого, прил., �
 section: "kultura"
 audio: "/audio/gum_ekb.m4a"
 video: "https://vkvideo.ru/video_ext.php?oid=-155681&id=171470410&hd=2"
-map: "55.751979,37.617499"
+map: "56.861545,60.61883"
 ---
 ![](/images/tild6464-3032-4436-b962-333936336630___2829.jpg)
 

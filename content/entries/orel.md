@@ -4,7 +4,7 @@ subtitle: "-а, им.собств., сущ., м., ед.; прил.: орё́л-�
 section: "history"
 audio: "/audio/orel.m4a"
 video: "https://vkvideo.ru/video_ext.php?oid=-113357163&id=456239414&hd=2"
-map: "52.9717097,36.0642642"
+map: "59.341389,56.588889"
 mapTitle: "ОРЁЛ-ГОРОДОК (Орёл)"
 ---
 ![](/images/tild3034-3231-4538-b163-663731313339__1237623965.jpg)

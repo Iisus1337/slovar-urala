@@ -4,7 +4,7 @@ subtitle: "-а, им.собств., сущ., м., ед.; мн.: уралы; пр
 section: "geographia"
 audio: "/audio/ural-reka.m4a"
 video: "https://vkvideo.ru/video_ext.php?oid=671254701&id=456241493&hd=2"
-map: "53.365128,86.765857"
+map: "51.5,57.5"
 mapTitle: "УРАЛ (река)"
 ---
 ![](/images/tild6438-6530-4634-a230-663462303961__1639122881_2-priroda.jpg)
