@@ -8,6 +8,7 @@ import LiveArticle from '@/components/LiveArticle';
 import Markdown from '@/components/Markdown';
 import { MapBlock, VideoBlock } from '@/components/MediaBlocks';
 import SectionBrowser from '@/components/SectionBrowser';
+import SpeakButton from '@/components/SpeakButton';
 import WordSaver from '@/components/WordSaver';
 import { sortLetters } from '@/lib/alphabet';
 import {
@@ -135,6 +136,7 @@ function EntryView({ slug }: { slug: string }) {
                     sectionHref={section ? `/${section.slug}/` : undefined}
                   />
                   <WordSaver slug={entry.slug} />
+                  <SpeakButton text={entry.title} />
                 </>
               }
             >

@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { fetchArticle, normalizeAudioUrl, type ArticleDoc } from '@/lib/articles';
 import AudioPlayer from './AudioPlayer';
+import GrammarNote from './GrammarNote';
 import { MapBlock, VideoBlock } from './MediaBlocks';
+import StressedTitle from './StressedTitle';
 
 type Props = {
   slug: string;
@@ -44,8 +46,10 @@ export default function LiveArticle({ slug, eyebrow, title, subtitle, audio, fav
 
       <header className="entry__head">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className="entry__title">{shownTitle}</h1>
-        {shownSubtitle && <p className="entry__grammar">{shownSubtitle}</p>}
+        <h1 className="entry__title">
+          <StressedTitle text={shownTitle} />
+        </h1>
+        <GrammarNote text={shownSubtitle} />
         {favorite}
       </header>
 

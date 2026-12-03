@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import SpeakButton from '@/components/SpeakButton';
+import StressedTitle from '@/components/StressedTitle';
 
 export type TrainerCard = {
   slug: string;
@@ -273,13 +275,17 @@ export default function TrainerClient({ count }: { count: number }) {
                 >
                   <div className="trainer__face trainer__face--front">
                     <span className="trainer__badge">{current.sectionTitle}</span>
-                    <span className="trainer__word">{current.title}</span>
+                    <span className="trainer__word">
+                      <StressedTitle text={current.title} />
+                    </span>
                     {current.subtitle && <span className="trainer__grammar">{current.subtitle}</span>}
                     <span className="trainer__hint">Нажмите, чтобы перевернуть</span>
                   </div>
                   <div className="trainer__face trainer__face--back">
                     <span className="trainer__badge">{current.sectionTitle}</span>
-                    <span className="trainer__word trainer__word--small">{current.title}</span>
+                    <span className="trainer__word trainer__word--small">
+                      <StressedTitle text={current.title} />
+                    </span>
                     {current.excerpt && <span className="trainer__excerpt">{current.excerpt}</span>}
                     <Link
                       className="trainer__link"
@@ -293,6 +299,7 @@ export default function TrainerClient({ count }: { count: number }) {
               </div>
 
               <div className="trainer__actions">
+                <SpeakButton text={current.title} compact />
                 <button type="button" className="trainer__btn trainer__btn--repeat" onClick={repeat}>
                   ↺ Повторить
                 </button>

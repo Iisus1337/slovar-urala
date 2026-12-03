@@ -3950,3 +3950,89 @@ input {
     font-size: 0.9rem;
   }
 }
+
+/* ========================= ударения и подсказки ========================== */
+
+.stress {
+  background: linear-gradient(transparent 62%, rgba(164, 111, 60, 0.22) 62%);
+  border-radius: 2px;
+}
+
+.term {
+  position: relative;
+  display: inline-block;
+}
+
+.term__btn {
+  border: 0;
+  border-bottom: 1px dotted rgba(164, 111, 60, 0.55);
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-style: italic;
+  cursor: help;
+  outline: none;
+}
+
+.term__btn:focus-visible {
+  outline: 2px solid var(--copper);
+  outline-offset: 2px;
+}
+
+.term__tip {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 7px);
+  z-index: 30;
+  min-width: 120px;
+  max-width: 220px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: var(--malachite-deep);
+  color: #f7fbf8;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  text-align: center;
+  text-transform: none;
+  white-space: normal;
+  box-shadow: 0 14px 28px -18px rgba(9, 53, 39, 0.9);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%) translateY(-3px);
+  transition: opacity 0.16s var(--ease), transform 0.16s var(--ease), visibility 0.16s;
+  pointer-events: none;
+}
+
+.term:hover .term__tip,
+.term:focus-within .term__tip,
+.term.is-open .term__tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.speak-btn__icon {
+  display: inline-flex;
+  color: var(--malachite-soft);
+}
+
+.speak-btn.is-speaking {
+  border-color: rgba(47, 157, 116, 0.5);
+  background: rgba(47, 157, 116, 0.1);
+  color: #14624a;
+}
+
+.speak-btn-wrap--compact {
+  display: contents;
+}
+
+@media (max-width: 620px) {
+  .term__tip {
+    max-width: 160px;
+    min-width: 96px;
+  }
+}
