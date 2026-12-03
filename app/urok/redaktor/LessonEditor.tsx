@@ -39,7 +39,6 @@ const norm = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/
 export default function LessonEditor() {
   const search = useSearchParams();
   const idParam = search.get('lesson')?.trim() ?? '';
-  const isNewParam = search.get('new') === '1';
 
   const { user, configured } = useAuth();
   const { ready: accessReady, can } = useAccess();
@@ -143,7 +142,10 @@ export default function LessonEditor() {
           if (filled.current !== lessonId) setStatus('missing');
           return;
         }
-        if (filled.current === lessonId) return;
+        if (filled.current === lessonId) {
+          setStatus('ready');
+          return;
+        }
         filled.current = lessonId;
         setTitle(lesson.title);
         setDescription(lesson.description ?? '');
@@ -326,7 +328,7 @@ export default function LessonEditor() {
         <header className="cabinet__head">
           <div className="cabinet__identity">
             <p className="eyebrow">Преподавание</p>
-            <h1>{lessonId ? 'Урок' : isNewParam || !lessonId ? 'Новый урок' : 'Урок'}</h1>
+            <h1>{lessonId ? 'Урок' : 'Новый урок'}</h1>
             <p className="cabinet__email">
               Соберите материалы в нужном порядке, сохраните и отправьте ученикам ссылку — без
               входа и регистрации.

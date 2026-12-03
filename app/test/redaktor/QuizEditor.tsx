@@ -97,7 +97,10 @@ export default function QuizEditor() {
           if (filled.current !== quizId) setStatus('missing');
           return;
         }
-        if (filled.current === quizId) return;
+        if (filled.current === quizId) {
+          setStatus('ready');
+          return;
+        }
         filled.current = quizId;
         setTitle(quiz.title);
         setDescription(quiz.description ?? '');
@@ -344,8 +347,9 @@ export default function QuizEditor() {
             <section className="admin__card">
               <h2>Слова теста</h2>
               <p className="admin__lead">
-                Выбрано {cardSlugs.length} слов из {cards.length}. Для вопросов с четырьмя
-                вариантами выберите не меньше четырёх — минимум {QUIZ_CARDS_MIN}.
+                Выбрано {cardSlugs.length} слов из {cards.length}. Для четырёх вариантов
+                ответа в вопросе выберите не меньше четырёх слов; минимум для теста —
+                {' '}{QUIZ_CARDS_MIN}.
               </p>
 
               {selected.length ? (

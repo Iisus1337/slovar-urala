@@ -179,7 +179,7 @@ export default function QuizView() {
     );
   }
 
-  const question = questions[step];
+  const question = questions[Math.min(step, questions.length - 1)];
 
   if (finished) {
     const percent = Math.round((score / questions.length) * 100);
