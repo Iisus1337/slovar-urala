@@ -3,10 +3,12 @@
    стеклянная шапка, аккуратные состояния наведения и фокуса. */
 
 :root {
+  color-scheme: light;
   --paper: #f6f4ee;
   --paper-soft: #fbf9f3;
   --surface: #ffffff;
   --surface-tint: #f2efe6;
+  --map-paper: #f8f5ec;
   --ink: #101a15;
   --ink-soft: #3c4a43;
   --muted: #6c766f;
@@ -3202,7 +3204,7 @@ input {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: #f8f5ec;
+  background: var(--map-paper);
   box-shadow: var(--shadow-sm);
 }
 
@@ -3262,6 +3264,10 @@ input {
   font-weight: 600;
   letter-spacing: 0.08em;
   pointer-events: none;
+}
+
+.map__north-arrow {
+  fill: rgba(13, 74, 55, 0.55);
 }
 
 .map__marker {
@@ -3474,7 +3480,7 @@ input {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #f8f5ec;
+  background: var(--map-paper);
 }
 
 .map-mini svg {
@@ -3484,7 +3490,7 @@ input {
 }
 
 .map-mini__bg {
-  fill: #f8f5ec;
+  fill: var(--map-paper);
 }
 
 .map-mini__grid {
@@ -4034,5 +4040,219 @@ input {
   .term__tip {
     max-width: 160px;
     min-width: 96px;
+  }
+}
+
+/* ---------------------------- шапка и тема ------------------------------ */
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--malachite);
+  cursor: pointer;
+  transition: border-color 0.18s var(--ease), color 0.18s var(--ease), background 0.18s var(--ease);
+}
+
+.theme-toggle:hover {
+  border-color: var(--malachite-soft);
+}
+
+/* ============================= тёмная тема ============================== */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0e1512;
+  --paper-soft: #131c17;
+  --surface: #17211b;
+  --surface-tint: #1d2822;
+  --map-paper: #16211c;
+  --ink: #edf3ee;
+  --ink-soft: #c3cfc8;
+  --muted: #93a49b;
+  --malachite: #2f9d74;
+  --malachite-soft: #57c79b;
+  --emerald: #4fc39a;
+  --copper: #d3a171;
+  --gold: #e6c48f;
+  --line: #253029;
+  --line-strong: #37453d;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 24px -18px rgba(0, 0, 0, 0.75);
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.4), 0 28px 50px -34px rgba(0, 0, 0, 0.85);
+  --shadow-lg: 0 40px 80px -48px rgba(0, 0, 0, 0.9);
+}
+
+:root[data-theme='dark'] body {
+  background:
+    radial-gradient(1100px 520px at 84% -6%, rgba(47, 157, 116, 0.16), transparent 68%),
+    radial-gradient(900px 480px at 0% 8%, rgba(211, 161, 113, 0.09), transparent 60%),
+    var(--paper);
+}
+
+:root[data-theme='dark'] .site-header {
+  background: rgba(14, 21, 18, 0.84);
+  border-bottom-color: rgba(55, 69, 61, 0.7);
+}
+
+:root[data-theme='dark'] .nav__search,
+:root[data-theme='dark'] .burger,
+:root[data-theme='dark'] .theme-toggle,
+:root[data-theme='dark'] .block-head__more,
+:root[data-theme='dark'] .alphabet__item,
+:root[data-theme='dark'] .search__chip,
+:root[data-theme='dark'] .map__chip,
+:root[data-theme='dark'] .trainer__chip,
+:root[data-theme='dark'] .map__zoom button,
+:root[data-theme='dark'] .map-page__meta span,
+:root[data-theme='dark'] .trainer-page__meta span {
+  background: rgba(23, 33, 27, 0.85);
+}
+
+:root[data-theme='dark'] .nav__link:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme='dark'] .nav__search:hover,
+:root[data-theme='dark'] .block-head__more:hover,
+:root[data-theme='dark'] .map__zoom button:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+:root[data-theme='dark'] .intro__note,
+:root[data-theme='dark'] .task-card,
+:root[data-theme='dark'] .prose--index a,
+:root[data-theme='dark'] .aside-card,
+:root[data-theme='dark'] .pager a,
+:root[data-theme='dark'] .search__field input,
+:root[data-theme='dark'] .filter input,
+:root[data-theme='dark'] .map__search input,
+:root[data-theme='dark'] .audio,
+:root[data-theme='dark'] .trainer__face,
+:root[data-theme='dark'] .trainer__done,
+:root[data-theme='dark'] .map__card,
+:root[data-theme='dark'] .entry__photo figcaption,
+:root[data-theme='dark'] .field input,
+:root[data-theme='dark'] .field textarea,
+:root[data-theme='dark'] .editor__side,
+:root[data-theme='dark'] .editor__preview,
+:root[data-theme='dark'] .admin__card {
+  background: linear-gradient(180deg, var(--surface), var(--paper-soft));
+}
+
+:root[data-theme='dark'] .trainer__face--back {
+  background: linear-gradient(160deg, var(--paper-soft), var(--surface-tint));
+}
+
+:root[data-theme='dark'] .prose figure img,
+:root[data-theme='dark'] .field input:focus,
+:root[data-theme='dark'] .search__field input:focus {
+  background: var(--surface-tint);
+}
+
+:root[data-theme='dark'] .tabs__count {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme='dark'] .audio__bar,
+:root[data-theme='dark'] .trainer__bar {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme='dark'] .prose a,
+:root[data-theme='dark'] .crumbs a:hover,
+:root[data-theme='dark'] .aside-card__nav a:hover,
+:root[data-theme='dark'] .task-card__link,
+:root[data-theme='dark'] .block-head__more,
+:root[data-theme='dark'] .search__random,
+:root[data-theme='dark'] .nav__search,
+:root[data-theme='dark'] .map__zoom button,
+:root[data-theme='dark'] .media-block__button {
+  color: var(--malachite-soft);
+}
+
+:root[data-theme='dark'] .trainer__word,
+:root[data-theme='dark'] .trainer__done h2 {
+  color: var(--malachite-soft);
+}
+
+:root[data-theme='dark'] .term__tip {
+  background: #0b3d2e;
+}
+
+:root[data-theme='dark'] .site-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* карта в тёмной теме */
+
+:root[data-theme='dark'] .map__canvas,
+:root[data-theme='dark'] .map-mini {
+  background: var(--map-paper);
+}
+
+:root[data-theme='dark'] .map__loading {
+  background: rgba(14, 21, 18, 0.86);
+}
+
+:root[data-theme='dark'] .map__graticule {
+  stroke: rgba(150, 200, 175, 0.14);
+}
+
+:root[data-theme='dark'] .map__region {
+  fill: rgba(47, 157, 116, 0.14);
+  stroke: rgba(120, 200, 165, 0.42);
+}
+
+:root[data-theme='dark'] .map__region--alt {
+  fill: rgba(47, 157, 116, 0.07);
+}
+
+:root[data-theme='dark'] .map__region-label {
+  fill: rgba(200, 228, 212, 0.6);
+}
+
+:root[data-theme='dark'] .map__ridge {
+  stroke: rgba(150, 205, 180, 0.42);
+}
+
+:root[data-theme='dark'] .map__ridge-label {
+  fill: rgba(185, 215, 195, 0.55);
+}
+
+:root[data-theme='dark'] .map__north {
+  fill: rgba(205, 230, 215, 0.72);
+}
+
+:root[data-theme='dark'] .map__north-arrow {
+  fill: rgba(120, 190, 165, 0.55);
+}
+
+:root[data-theme='dark'] .map__marker-label {
+  stroke: rgba(14, 21, 18, 0.9);
+}
+
+:root[data-theme='dark'] .map-mini__grid {
+  stroke: rgba(150, 200, 175, 0.2);
+}
+
+:root[data-theme='dark'] .map-mini__dot {
+  stroke: var(--paper);
+}
+
+@media (max-width: 860px) {
+  .theme-toggle {
+    width: 42px;
+    height: 42px;
   }
 }

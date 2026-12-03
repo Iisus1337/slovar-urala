@@ -1,9 +1,11 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { Inter, PT_Serif } from 'next/font/google';
 import AccountNav from '@/components/AccountNav';
 import AuthProvider from '@/components/AuthProvider';
 import MobileNav from '@/components/MobileNav';
+import PwaSetup from '@/components/PwaSetup';
+import ThemeToggle from '@/components/ThemeToggle';
 import { getSections } from '@/lib/content';
 import './globals.css';
 
@@ -37,14 +39,38 @@ export const metadata: Metadata = {
     description,
     locale: 'ru_RU',
   },
+  manifest: '/manifest.json',
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'Словарь Урала',
+    statusBarStyle: 'default',
+  },
 };
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f6f4ee' },
+    { media: '(prefers-color-scheme: dark)', color: '#0e1512' },
+  ],
+};
+
+/** Тему выставляем до первой отрисовки, чтобы не было вспышки светлого фона. */
+const themeScript = `(function(){try{var t=localStorage.getItem('slovar-urala:theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const sections = getSections();
 
   return (
-    <html lang="ru" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="ru" className={`${serif.variable} ${sans.variable}`} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <AuthProvider>
           <header className="site-header">
           <div className="container site-header__inner">
@@ -84,7 +110,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <AccountNav />
             </nav>
 
-            <MobileNav sections={sections} />
+            <div className="header-tools">
+              <ThemeToggle />
+              <MobileNav sections={sections} />
+            </div>
           </div>
         </header>
 
@@ -133,6 +162,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </footer>
         </AuthProvider>
+        <PwaSetup />
       </body>
     </html>
   );

@@ -12,6 +12,7 @@
     "fetch-images": "node scripts/fetch-images-full.mjs",
     "articles": "node scripts/build-articles-index.mjs",
     "compress-hero": "node scripts/compress-hero.mjs",
+    "icons": "node scripts/build-icons.mjs",
     "deploy": "npx --yes wrangler deploy"
   },
   "keywords": [],

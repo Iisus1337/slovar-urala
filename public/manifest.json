@@ -1,0 +1,47 @@
+{
+  "name": "Словарь Урала",
+  "short_name": "Словарь Урала",
+  "description": "Лингворегионоведческий словарь Урала: статьи, поиск, карта, тренажёр слов и задания.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f4ee",
+  "theme_color": "#0d4a37",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Поиск по словарю",
+      "url": "/poisk/"
+    },
+    {
+      "name": "Карта Урала",
+      "url": "/karta/"
+    },
+    {
+      "name": "Мой словарь и тренажёр",
+      "url": "/trenazher/"
+    }
+  ]
+}

@@ -344,7 +344,7 @@ export default function MapClient({
             }
           }}
         >
-          <rect x={0} y={0} width={size.width} height={size.height} fill="#f8f5ec" />
+          <rect x={0} y={0} width={size.width} height={size.height} style={{ fill: 'var(--map-paper)' }} />
 
           <g aria-hidden>
             {graticule.map((line, index) => (
@@ -469,8 +469,8 @@ export default function MapClient({
             transform={`translate(${activeView.x + activeView.w - 24 * unit} ${activeView.y + 34 * unit})`}
           >
             <path
+              className="map__north-arrow"
               d={`M0 ${-12 * unit} L${7 * unit} ${6 * unit} L0 ${2 * unit} L${-7 * unit} ${6 * unit} Z`}
-              fill="rgba(13, 74, 55, 0.55)"
             />
             <text className="map__north" y={22 * unit} textAnchor="middle" style={{ fontSize: 11 * unit }}>
               С
