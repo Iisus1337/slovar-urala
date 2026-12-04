@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Markdown from '@/components/Markdown';
+import SlovoliRules from '@/components/SlovoliRules';
 import { getEntries, getExercises, getSections, getSite } from '@/lib/content';
 
 export default function HomePage() {
@@ -154,6 +155,40 @@ export default function HomePage() {
               <p>Готовые занятия с виртуальными экскурсиями по уральским местам.</p>
               <span className="task-card__link">{lessons} уроков →</span>
             </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="section-block section-block--tight">
+        <div className="container">
+          <div className="slovoli-teaser">
+            <div className="slovoli-teaser__body">
+              <p className="eyebrow">Игра дня</p>
+              <h2>Уральское Словоли</h2>
+              <p>
+                Угадайте слово из словаря Урала за шесть попыток. После раунда открывается
+                статья: ударение, озвучка и толкование — а дальше полный текст в словаре.
+              </p>
+              <div className="slovoli-teaser__actions">
+                <Link href="/slovoli/" className="btn btn--accent">
+                  Играть
+                </Link>
+                <SlovoliRules />
+              </div>
+            </div>
+            <div className="slovoli-teaser__demo" aria-hidden>
+              <div className="slovoli-teaser__row">
+                {['К', 'В', 'А', 'Р', 'Ц'].map((letter, index) => (
+                  <span
+                    key={letter + index}
+                    className={`slovoli-mini${index === 0 || index === 4 ? ' is-correct' : index === 2 ? ' is-present' : ' is-absent'}`}
+                  >
+                    {letter}
+                  </span>
+                ))}
+              </div>
+              <p className="slovoli-teaser__caption">5–6 букв · шесть попыток · словарь Урала</p>
+            </div>
           </div>
         </div>
       </section>
