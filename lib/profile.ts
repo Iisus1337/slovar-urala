@@ -1,9 +1,11 @@
 'use client';
 
-import { doc, onSnapshot, runTransaction, type Unsubscribe } from 'firebase/firestore';
+import { doc, onSnapshot, runTransaction, updateDoc, type Unsubscribe } from 'firebase/firestore';
 import { firebaseDb } from './firebase';
 import {
+  clampGoal,
   count,
+  DEFAULT_DAILY_GOAL,
   readCounters,
   readDays,
   type ActivityCounters,
@@ -22,6 +24,8 @@ export type UserProfile = {
   counters: ActivityCounters;
   days: ActivityDays;
   countersVersion: number;
+  /** Цель дня: сколько действий сделать за день. */
+  goal: number;
 };
 
 export function profileFromData(data: Record<string, unknown> | null | undefined): UserProfile | null {
@@ -41,7 +45,18 @@ export function profileFromData(data: Record<string, unknown> | null | undefined
     counters: readCounters(data.counters),
     days: readDays(data.days),
     countersVersion: count(data.countersVersion),
+    goal: data.goal === undefined ? DEFAULT_DAILY_GOAL : clampGoal(data.goal),
   };
+}
+
+/** Цель дня хранится в профиле; остальные поля не трогаем. */
+export async function saveGoal(uid: string, goal: number): Promise<void> {
+  const db = firebaseDb();
+  if (!db) throw new Error('Firebase не настроен');
+  await updateDoc(doc(db, 'users', uid), {
+    goal: clampGoal(goal),
+    updatedAt: Date.now(),
+  });
 }
 
 /** Подписка на собственный профиль: роль меняется в панели администратора. */

@@ -48,12 +48,21 @@ export default function HomePage() {
             Справочник лексики, отражающей историю, культуру, географию, природу и промышленность
             Уральского региона — для изучающих русский язык и всех, кто интересуется Уралом.
           </p>
+          <p className="hero__authors">
+            <span className="hero__authors-label">Авторы</span>
+            <span className="hero__authors-names">
+              <span>А. А. Евтюгина</span>
+              <span>М. А. Безрукова</span>
+              <span>И. С. Жаугаштина</span>
+              <span>Е. В. Кондюрина</span>
+            </span>
+          </p>
           <div className="hero__actions">
             <Link href="#sections" className="btn btn--solid">
               Разделы словаря
             </Link>
             <Link href="/poisk/" className="btn btn--ghost">
-              Найти слово
+              Поиск по словарю
             </Link>
           </div>
 

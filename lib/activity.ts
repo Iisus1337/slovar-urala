@@ -6,6 +6,15 @@
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Цель дня по умолчанию — действий (чтение, задание, повторение). */
+export const DEFAULT_DAILY_GOAL = 10;
+export const DAILY_GOALS = [5, 10, 20, 30] as const;
+
+export function clampGoal(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_DAILY_GOAL;
+  return Math.min(100, Math.max(1, Math.round(value)));
+}
+
 /** Сколько дней истории храним в профиле. */
 export const KEEP_DAYS = 120;
 

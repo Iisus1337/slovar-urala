@@ -7,6 +7,7 @@ import { useAccess } from '@/components/AccessProvider';
 import Dashboard from '@/components/Dashboard';
 import { useAuth } from '@/components/AuthProvider';
 import FirebaseSetupNotice from '@/components/FirebaseSetupNotice';
+import { subscribeDictionary } from '@/lib/learning';
 import {
   subscribeFavorites,
   subscribeProgress,
@@ -31,19 +32,27 @@ export default function CabinetView() {
   const [tab, setTab] = useState<Tab>('overview');
   const [progress, setProgress] = useState<ProgressItem[]>([]);
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
+  const [wordCount, setWordCount] = useState(0);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!user) {
       setProgress([]);
       setFavorites([]);
+      setWordCount(0);
       return;
     }
     const stopProgress = subscribeProgress(user.uid, setProgress, setError);
     const stopFavorites = subscribeFavorites(user.uid, setFavorites, setError);
+    const stopDictionary = subscribeDictionary(
+      user.uid,
+      (items) => setWordCount(items.length),
+      () => {},
+    );
     return () => {
       stopProgress();
       stopFavorites();
+      stopDictionary();
     };
   }, [user]);
 
@@ -78,22 +87,7 @@ export default function CabinetView() {
     return (
       <main className="cabinet">
         <div className="container cabinet__container">
-          <div className="auth__card cabinet__guest">
-            <p className="eyebrow">Личный кабинет</p>
-            <h1>Войдите в аккаунт</h1>
-            <p className="auth__lead">
-              В кабинете собраны пройденные задания и избранные статьи. Войдите или создайте аккаунт — прогресс
-              сохранится и на телефоне, и на компьютере.
-            </p>
-            <div className="cabinet__actions">
-              <Link className="btn btn--accent" href="/vhod/">
-                Войти
-              </Link>
-              <Link className="btn btn--outline" href="/registraciya/">
-                Зарегистрироваться
-              </Link>
-            </div>
-          </div>
+          <Dashboard progress={[]} />
         </div>
       </main>
     );
@@ -179,7 +173,7 @@ export default function CabinetView() {
 
         {error && <p className="form-note form-note--error">{error}</p>}
 
-        {tab === 'overview' ? <Dashboard progress={progress} /> : null}
+        {tab === 'overview' ? <Dashboard progress={progress} wordCount={wordCount} /> : null}
 
         {tab === 'progress' &&
           (progress.length === 0 ? (

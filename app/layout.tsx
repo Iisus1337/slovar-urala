@@ -6,6 +6,7 @@ import AccountNav from '@/components/AccountNav';
 import AuthProvider from '@/components/AuthProvider';
 import MobileNav from '@/components/MobileNav';
 import PwaSetup from '@/components/PwaSetup';
+import ScrollDock from '@/components/ScrollDock';
 import ThemeToggle from '@/components/ThemeToggle';
 import UserDataSync from '@/components/UserDataSync';
 import { getSections } from '@/lib/content';
@@ -107,12 +108,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/slovoli/" className="nav__link">
                 Словоли
               </Link>
-              <Link href="/poisk/" className="nav__search">
-                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden>
+              <Link
+                href="/poisk/"
+                className="nav__search"
+                aria-label="Поиск по словарю"
+                title="Поиск по словарю"
+              >
+                <svg width="16" height="16" viewBox="0 0 15 15" fill="none" aria-hidden>
                   <circle cx="6.5" cy="6.5" r="4.75" stroke="currentColor" strokeWidth="1.4" />
                   <path d="M10.2 10.2 13.5 13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
                 </svg>
-                Найти слово
               </Link>
               <AccountNav />
             </nav>
@@ -130,13 +135,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="container">
             <div className="site-footer__grid">
               <div>
-                <h3>Словарь Урала</h3>
+                <h3 className="site-footer__title">Лингворегионоведческий словарь Урала</h3>
                 <p>
-                  Лингворегионоведческий словарь, содержащий лексику, отражающую исторические и культурные
-                  реалии Уральского региона.
+                  Справочник лексики, отражающей историю, культуру, географию, природу и промышленность
+                  Уральского региона.
                 </p>
-                <p>
-                  Авторы: А. А. Евтюгина, М. А. Безрукова, И. С. Жаугаштина, Е. В. Кондюрина.
+                <p className="site-footer__authors">
+                  <span>Авторы</span>
+                  А. А. Евтюгина, М. А. Безрукова, И. С. Жаугаштина, Е. В. Кондюрина
                 </p>
               </div>
 
@@ -164,13 +170,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
 
             <div className="site-footer__bottom">
-              <span>© Российский государственный профессионально-педагогический университет</span>
+              <span>© DmitryGolikov</span>
               <span>Разработчик электронной версии: Д. М. Голиков</span>
             </div>
             </div>
           </footer>
           </AccessProvider>
         </AuthProvider>
+        <ScrollDock />
         <PwaSetup />
       </body>
     </html>

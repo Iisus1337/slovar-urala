@@ -22,6 +22,12 @@ import {
   type ArticleDoc,
   type ArticleStatus,
 } from '@/lib/articles';
+import {
+  insertRedLine as insertRedLineEdit,
+  toggleLinePrefix as toggleLinePrefixEdit,
+  wrapSelection as wrapSelectionEdit,
+  type TextEdit,
+} from '@/lib/editor-format';
 import { markdownToHtml } from '@/lib/markdown';
 
 type SectionOption = { slug: string; title: string };
@@ -100,20 +106,53 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
     const href = /^(https?:\/\/|\/|#|mailto:|tel:)/i.test(raw) ? raw : `https://${raw}`;
     const label = selected || 'текст ссылки';
     const snippet = `[${label}](${href})`;
-    set('body', `${value.slice(0, start)}${snippet}${value.slice(end)}`);
+
     // Возвращаем курсор в текст: выделенное остаётся словом ссылки,
     // а подставленный «текст ссылки» выделяется, чтобы его сразу заменить.
-    window.requestAnimationFrame(() => {
-      const nextArea = bodyRef.current;
-      if (!nextArea) return;
-      nextArea.focus();
-      if (selected) {
-        const caret = start + snippet.length;
-        nextArea.setSelectionRange(caret, caret);
-      } else {
-        nextArea.setSelectionRange(start + 1, start + 1 + label.length);
-      }
+    const from = selected ? start + snippet.length : start + 1;
+    const to = selected ? from : from + label.length;
+    applyEdit({
+      value: `${value.slice(0, start)}${snippet}${value.slice(end)}`,
+      start: from,
+      end: to,
     });
+  };
+
+  /** Применяет правку к тексту и возвращает курсор/выделение на место. */
+  const applyEdit = (edit: TextEdit) => {
+    set('body', edit.value);
+    window.requestAnimationFrame(() => {
+      const area = bodyRef.current;
+      if (!area) return;
+      area.focus();
+      area.setSelectionRange(edit.start, edit.end);
+    });
+  };
+
+  /** Жирный и курсив: оборачивает выделение или снимает обёртку. */
+  const wrapSelection = (marker: string) => {
+    const area = bodyRef.current;
+    const value = form.body;
+    const start = area?.selectionStart ?? value.length;
+    const end = area?.selectionEnd ?? value.length;
+    applyEdit(wrapSelectionEdit(value, start, end, marker));
+  };
+
+  /** Подзаголовок, список, цитата: ставит или снимает префикс у строк. */
+  const toggleLinePrefix = (prefix: string) => {
+    const area = bodyRef.current;
+    const value = form.body;
+    const start = area?.selectionStart ?? 0;
+    const end = area?.selectionEnd ?? start;
+    applyEdit(toggleLinePrefixEdit(value, start, end, prefix));
+  };
+
+  /** Красная строка — отступ первой строки текущего абзаца. */
+  const insertRedLine = () => {
+    const area = bodyRef.current;
+    const value = form.body;
+    const start = area?.selectionStart ?? value.length;
+    applyEdit(insertRedLineEdit(value, start));
   };
 
   // Загружаем статью: сначала версию из конструктора, затем исходную из файлов.
@@ -372,13 +411,69 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
               </label>
 
               <div className="field">
-                <span>Текст статьи (markdown: **жирный**, *курсив*, списки, [ссылки](/agat/))</span>
-                <div className="editor__toolbar">
-                  <button type="button" className="editor__tool" onClick={insertLink} title="Вставить гиперссылку">
-                    Ссылка
-                  </button>
+                <span>Текст статьи</span>
+                <div className="editor__toolbar" role="toolbar" aria-label="Форматирование текста">
+                  <div className="editor__tool-group" role="group" aria-label="Начертание">
+                    <button
+                      type="button"
+                      className="editor__tool editor__tool--icon"
+                      onClick={() => wrapSelection('**')}
+                      title="Жирный — Ctrl+B"
+                      aria-label="Жирный текст"
+                    >
+                      <strong>Ж</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="editor__tool editor__tool--icon"
+                      onClick={() => wrapSelection('*')}
+                      title="Курсив — Ctrl+I"
+                      aria-label="Курсив"
+                    >
+                      <em>К</em>
+                    </button>
+                  </div>
+                  <div className="editor__tool-group" role="group" aria-label="Абзац и структура">
+                    <button
+                      type="button"
+                      className="editor__tool"
+                      onClick={insertRedLine}
+                      title="Красная строка — отступ первой строки абзаца"
+                    >
+                      Красная строка
+                    </button>
+                    <button
+                      type="button"
+                      className="editor__tool"
+                      onClick={() => toggleLinePrefix('## ')}
+                      title="Сделать строку подзаголовком"
+                    >
+                      Подзаголовок
+                    </button>
+                    <button
+                      type="button"
+                      className="editor__tool"
+                      onClick={() => toggleLinePrefix('- ')}
+                      title="Маркированный список"
+                    >
+                      Список
+                    </button>
+                    <button
+                      type="button"
+                      className="editor__tool"
+                      onClick={() => toggleLinePrefix('> ')}
+                      title="Цитата"
+                    >
+                      Цитата
+                    </button>
+                  </div>
+                  <div className="editor__tool-group" role="group" aria-label="Ссылки">
+                    <button type="button" className="editor__tool" onClick={insertLink} title="Вставить гиперссылку">
+                      Ссылка
+                    </button>
+                  </div>
                   <span className="editor__tool-hint">
-                    Выделите слово — оно станет ссылкой. Без выделения появится «текст ссылки», его можно сразу заменить.
+                    Выделите текст и нажмите кнопку. Ctrl+B — жирный, Ctrl+I — курсив. «Красная строка» ставит отступ у текущего абзаца.
                   </span>
                 </div>
                 <textarea
@@ -390,6 +485,18 @@ export default function EditorView({ sections }: { sections: SectionOption[] }) 
                   rows={18}
                   placeholder="Начните с определения: **Малахит** — минерал…"
                   onChange={(event) => set('body', event.target.value)}
+                  onKeyDown={(event) => {
+                    if (!(event.ctrlKey || event.metaKey)) return;
+                    const key = event.key.toLowerCase();
+                    if (key === 'b') {
+                      event.preventDefault();
+                      wrapSelection('**');
+                    }
+                    if (key === 'i') {
+                      event.preventDefault();
+                      wrapSelection('*');
+                    }
+                  }}
                 />
               </div>
             </section>

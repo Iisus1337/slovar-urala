@@ -1,21 +1,24 @@
 'use client';
 
+import { clampGoal } from './activity';
 import type { ProgressItem } from './userdata';
 
 /** Слово гостя: словарь, «знаю» и заметка живут вместе, как у ученика. */
 export type LocalWord = { slug: string; known: boolean; addedAt: number; note?: string };
 
 export type LocalState = {
-  version: 2;
+  version: 3;
   progress: ProgressItem[];
   words: LocalWord[];
+  /** Цель дня гостя; синхронизируется только локально. */
+  goal?: number;
 };
 
 const KEY = 'slovar-urala:local:v2';
 const PROGRESS_V1 = 'slovar-urala:progress:v1';
 const TRAINER_V1 = 'slovar-urala:trainer:v1';
 
-const empty = (): LocalState => ({ version: 2, progress: [], words: [] });
+const empty = (): LocalState => ({ version: 3, progress: [], words: [] });
 
 function stringList(value: unknown): string[] {
   return Array.isArray(value)
@@ -88,7 +91,12 @@ function sanitize(value: Partial<LocalState>): LocalState {
             : {}),
         }))
     : [];
-  return { version: 2, progress: progress.slice(0, 500), words };
+  return {
+    version: 3,
+    progress: progress.slice(0, 500),
+    words,
+    ...(value.goal === undefined ? {} : { goal: clampGoal(value.goal) }),
+  };
 }
 
 /** Читает локальное состояние; старые ключи один раз переносит в новую схему. */
@@ -99,7 +107,7 @@ export function readLocalState(): LocalState {
     if (raw) return sanitize(JSON.parse(raw) as Partial<LocalState>);
 
     const migrated: LocalState = {
-      version: 2,
+      version: 3,
       progress: readProgressV1(),
       words: readWordsV1(),
     };
@@ -151,4 +159,10 @@ export function readGuestWords(): LocalWord[] {
 export function writeGuestWords(words: LocalWord[]): boolean {
   const state = readLocalState();
   return writeLocalState({ ...state, words });
+}
+
+/** Цель дня гостя хранится вместе с прогрессом и словарём. */
+export function writeGuestGoal(goal: number): boolean {
+  const state = readLocalState();
+  return writeLocalState({ ...state, goal: clampGoal(goal) });
 }

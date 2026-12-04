@@ -2,10 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import Achievements from '@/components/Achievements';
+import DailyGoal from '@/components/DailyGoal';
 import { useAccess } from '@/components/AccessProvider';
 import { useAuth } from '@/components/AuthProvider';
-import { dayKey, groupSlug, totalDay } from '@/lib/activity';
-import { readLocalState } from '@/lib/local-state';
+import { DEFAULT_DAILY_GOAL, dayKey, groupSlug, totalDay } from '@/lib/activity';
+import type { AchievementStats } from '@/lib/achievements';
+import { readLocalState, writeGuestGoal } from '@/lib/local-state';
+import { saveGoal } from '@/lib/profile';
 import type { ProgressItem } from '@/lib/userdata';
 
 type ArticleRow = { slug: string; title: string; section: string };
@@ -36,16 +40,21 @@ function heatLevel(value: number): string {
   return ' is-high';
 }
 
-type Props = { progress: ProgressItem[] };
+type Props = { progress: ProgressItem[]; wordCount?: number };
 
-export default function Dashboard({ progress }: Props) {
+export default function Dashboard({ progress, wordCount = 0 }: Props) {
   const { profile } = useAccess();
   const { user } = useAuth();
   const [articles, setArticles] = useState<ArticleRow[]>([]);
   const [sections, setSections] = useState<SectionRow[]>([]);
   const [exercises, setExercises] = useState<ExerciseRow[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [local, setLocal] = useState<{ progress: number; words: number } | null>(null);
+  const [local, setLocal] = useState<{
+    progress: number;
+    words: number;
+    goal: number;
+    todayProgress: number;
+  } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -70,8 +79,25 @@ export default function Dashboard({ progress }: Props) {
   useEffect(() => {
     if (user) return;
     const state = readLocalState();
-    setLocal({ progress: state.progress.length, words: state.words.length });
+    const today = dayKey();
+    setLocal({
+      progress: state.progress.length,
+      words: state.words.length,
+      goal: state.goal ?? DEFAULT_DAILY_GOAL,
+      todayProgress: state.progress.filter(
+        (item) => dayKey(new Date(item.completedAt)) === today,
+      ).length,
+    });
   }, [user]);
+
+  const changeGoal = (value: number) => {
+    if (user) {
+      void saveGoal(user.uid, value).catch(() => {});
+      return;
+    }
+    if (!writeGuestGoal(value)) return;
+    setLocal((current) => (current ? { ...current, goal: value } : current));
+  };
 
   const sectionTotals = useMemo(() => {
     const map = new Map<string, number>();
@@ -139,13 +165,29 @@ export default function Dashboard({ progress }: Props) {
   }, [days]);
 
   if (!user) {
+    const guestStats: AchievementStats = {
+      reads: 0,
+      exercises: local?.progress ?? 0,
+      reviews: 0,
+      words: local?.words ?? 0,
+      streak: 0,
+    };
     return (
       <div className="dash">
+        {local ? (
+          <DailyGoal
+            goal={local.goal}
+            actions={local.todayProgress}
+            signedIn={false}
+            onChange={changeGoal}
+          />
+        ) : null}
         <section className="dash__card">
           <h2 className="dash__title">Войдите, чтобы видеть прогресс</h2>
           <p className="dash__hint">
             Без аккаунта в этом браузере сохранено: заданий — {local?.progress ?? 0}, слов —
-            {local?.words ?? 0}. После входа эти данные перенесутся в аккаунт.
+            {local?.words ?? 0}. Цель дня остаётся в этом браузере, а после входа данные
+            перенесутся в аккаунт.
           </p>
           <div className="dash__actions">
             <Link className="btn btn--accent" href="/vhod/">
@@ -156,6 +198,10 @@ export default function Dashboard({ progress }: Props) {
             </Link>
           </div>
         </section>
+        <Achievements
+          stats={guestStats}
+          hint="Без входа доступны достижения за задания и слова; за чтение, повторения и серию — после входа."
+        />
       </div>
     );
   }
@@ -163,9 +209,20 @@ export default function Dashboard({ progress }: Props) {
   const read = counters?.reads ?? 0;
   const doneExercises = counters?.exercises ?? 0;
   const reviews = counters?.reviews ?? 0;
+  const goal = profile?.goal ?? DEFAULT_DAILY_GOAL;
+  const goalActions = totalDay(days[today]);
+  const achievementStats: AchievementStats = {
+    reads: read,
+    exercises: doneExercises,
+    reviews,
+    words: wordCount,
+    streak: streak.best,
+  };
 
   return (
     <div className="dash">
+      <DailyGoal goal={goal} actions={goalActions} signedIn onChange={changeGoal} />
+
       <section className="dash__stats" aria-label="Общая статистика">
         <div className="dash__stat">
           <span className="dash__num">
@@ -294,6 +351,8 @@ export default function Dashboard({ progress }: Props) {
           больше
         </div>
       </section>
+
+      <Achievements stats={achievementStats} />
 
       <section className="dash__card">
         <h2 className="dash__title">Повторение и практика</h2>

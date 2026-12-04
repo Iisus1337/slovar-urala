@@ -9,10 +9,10 @@ import { useEffect, useRef, useState } from 'react';
  */
 
 const STYLE_ID = 'slovar-urala-embed-style';
+const FONT_STYLE_ID = 'slovar-urala-fonts';
 
 const FRAME_CSS = `
   html {
-    background: transparent !important;
     min-height: 0 !important;
   }
   body {
@@ -20,8 +20,8 @@ const FRAME_CSS = `
     min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
-    color: #3c4a43;
-    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif !important;
+    color: var(--sa-ink-soft, #3c4a43);
+    font-family: var(--sa-font-sans, 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif) !important;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
@@ -41,6 +41,57 @@ export default function ExerciseFrame({ src, title }: { src: string; title: stri
 
     let raf = 0;
     let observers: { disconnect: () => void }[] = [];
+
+    /** Задание живёт в палитре сайта: тёмная тема и шрифты передаются внутрь. */
+    const applyTheme = () => {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const root = doc.documentElement;
+      const theme = dark ? 'dark' : 'light';
+
+      if (root.getAttribute('data-theme') !== theme) root.setAttribute('data-theme', theme);
+      root.style.colorScheme = theme;
+      root.classList.add('sa-embed');
+    };
+
+    /** Копируем самохостящиеся шрифты сайта, чтобы типографика совпадала. */
+    const applyFonts = () => {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+
+      const source = getComputedStyle(document.documentElement);
+      const serif = source.getPropertyValue('--font-serif').trim();
+      const sans = source.getPropertyValue('--font-sans').trim();
+      const root = doc.documentElement;
+
+      if (serif) root.style.setProperty('--sa-theme-serif', serif);
+      if (sans) root.style.setProperty('--sa-theme-sans', sans);
+
+      if (doc.getElementById(FONT_STYLE_ID)) return;
+
+      const faces: string[] = [];
+      for (const sheet of Array.from(document.styleSheets)) {
+        let rules: CSSRuleList | null = null;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue;
+        }
+        if (!rules) continue;
+        for (const rule of Array.from(rules)) {
+          if (rule.type === 5) faces.push(rule.cssText);
+        }
+      }
+
+      if (!faces.length) return;
+
+      const style = doc.createElement('style');
+      style.id = FONT_STYLE_ID;
+      style.textContent = faces.join('\n');
+      (doc.head || doc.documentElement).appendChild(style);
+    };
 
     const measure = () => {
       const doc = frame.contentDocument;
@@ -65,6 +116,9 @@ export default function ExerciseFrame({ src, title }: { src: string; title: stri
     const attach = () => {
       const doc = frame.contentDocument;
       if (!doc) return;
+
+      applyTheme();
+      applyFonts();
 
       if (!doc.getElementById(STYLE_ID)) {
         const style = doc.createElement('style');
@@ -110,14 +164,24 @@ export default function ExerciseFrame({ src, title }: { src: string; title: stri
     frame.addEventListener('load', onLoad);
     attach();
 
+    // Тема сайта переключается без перезагрузки — передаём её в задание сразу.
+    const themeObserver = new MutationObserver(applyTheme);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
     window.addEventListener('resize', schedule);
+    window.addEventListener('storage', applyTheme);
     const interval = window.setInterval(measure, 1500);
 
     return () => {
       frame.removeEventListener('load', onLoad);
       window.removeEventListener('resize', schedule);
+      window.removeEventListener('storage', applyTheme);
       window.clearInterval(interval);
       cancelAnimationFrame(raf);
+      themeObserver.disconnect();
       observers.forEach((observer) => observer.disconnect());
     };
   }, [src]);

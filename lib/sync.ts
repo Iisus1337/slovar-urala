@@ -16,7 +16,10 @@ const CHUNK = 400;
  */
 export async function syncGuestData(uid: string): Promise<boolean> {
   const state = readLocalState();
-  if (!state.progress.length && !state.words.length) return true;
+  const hasData = state.progress.length > 0 || state.words.length > 0;
+  // Гостевая цель дня — только браузерная настройка: после входа она
+  // уступает цели аккаунта и локальный ключ очищается.
+  if (!hasData && state.goal === undefined) return true;
 
   const db = firebaseDb();
   if (!db) return false;
