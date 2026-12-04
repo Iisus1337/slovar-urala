@@ -1,7 +1,4 @@
 import Link from 'next/link';
-import { makeProjection, MAP_FRAME } from '@/lib/mapTypes';
-
-type MapPoint = { lat: string; lng: string; title?: string };
 
 const PlayIcon = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -21,7 +18,74 @@ const PinIcon = () => (
   </svg>
 );
 
+/**
+ * Rutube разрешает встраивание только со своего адреса /play/embed/<id>/.
+ * Ссылку из адресной строки браузера (/video/<id>/) в iframe вставить нельзя.
+ */
+function rutubeEmbedSrc(value: string): string | null {
+  const match = value.match(/rutube\.ru\/(?:video|play\/embed)\/([0-9a-zA-Z_-]+)/i);
+  if (!match) return null;
+  const token = value.match(/[?&]p=([^&\s]+)/)?.[1];
+  return `https://rutube.ru/play/embed/${match[1]}/${token ? `?p=${token}` : ''}`;
+}
+
+/** Координаты из конструктора: «56.830074», «56,830074» или число. */
+function toCoord(value: string | number | undefined): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const parsed = Number(value.trim().replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function VideoBlock({ src, title }: { src: string; title?: string }) {
+  const isYouTube = /youtube\.com\/watch/.test(src) || /youtu\.be/.test(src);
+  const rutubeSrc = rutubeEmbedSrc(src.trim());
+
+  if (isYouTube) {
+    const vId = src.match(/(?:v=|embed)([^&?]+)/)?.[1] ?? '';
+    return (
+      <section className="media-block">
+        <header className="media-block__head">
+          <span className="media-block__icon">
+            <PlayIcon />
+          </span>
+          <h2 className="media-block__title">Видео по теме</h2>
+        </header>
+        <div className="embed">
+          <iframe
+            src={`https://www.youtube.com/embed/${vId}`}
+            title={title ? `Видео: ${title}` : 'Видео по теме'}
+            loading="lazy"
+            allow="clipboard-write; autoplay; encrypted-media; fullscreen"
+            allowFullScreen
+          />
+        </div>
+      </section>
+    );
+  }
+
+  if (rutubeSrc) {
+    return (
+      <section className="media-block">
+        <header className="media-block__head">
+          <span className="media-block__icon">
+            <PlayIcon />
+          </span>
+          <h2 className="media-block__title">Видео по теме</h2>
+        </header>
+        <div className="embed">
+          <iframe
+            src={rutubeSrc}
+            title={title ? `Видео: ${title}` : 'Видео по теме'}
+            loading="lazy"
+            allow="clipboard-write; autoplay; encrypted-media; fullscreen"
+            allowFullScreen
+          />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="media-block">
       <header className="media-block__head">
@@ -43,15 +107,19 @@ export function VideoBlock({ src, title }: { src: string; title?: string }) {
   );
 }
 
-export function MapBlock({ point, slug }: { point: MapPoint; slug?: string }) {
-  const { lat, lng, title } = point;
-  const latValue = Number(lat.replace(',', '.'));
-  const lngValue = Number(lng.replace(',', '.'));
-  const valid = Number.isFinite(latValue) && Number.isFinite(lngValue);
-  const position = valid
-    ? makeProjection(MAP_FRAME, 300, 190, 16).project(lngValue, latValue)
-    : null;
-  const label = title ? `${title} на карте` : 'На карте';
+export function MapBlock({ point, slug }: { point: { lat: string | number; lng: string | number; title?: string }; slug?: string }) {
+  const lat = toCoord(point.lat);
+  const lng = toCoord(point.lng);
+  const valid = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  const label = point.title ? `${point.title} на карте` : 'На карте';
+  const centre = valid ? `${lng},${lat}` : '';
+  // Обычную страницу yandex.ru/maps/ в iframe встроить нельзя — только виджет map-widget/v1.
+  const widgetSrc = valid
+    ? `https://yandex.ru/map-widget/v1/?ll=${centre}&pt=${centre},pm2rdm&z=16&lang=ru_RU`
+    : '';
+  const openSrc = valid
+    ? `https://yandex.ru/maps/?ll=${centre}&pt=${centre},pm2rdm&z=16`
+    : 'https://yandex.ru/maps/';
 
   return (
     <section className="media-block media-block--map">
@@ -62,27 +130,25 @@ export function MapBlock({ point, slug }: { point: MapPoint; slug?: string }) {
         <h2 className="media-block__title">{label}</h2>
       </header>
 
-      <div className="map-mini">
-        <svg viewBox="0 0 300 190" role="img" aria-label={label}>
-          <rect className="map-mini__bg" x="0" y="0" width="300" height="190" />
-          {[75, 150, 225].map((x) => (
-            <line key={`v${x}`} className="map-mini__grid" x1={x} y1="0" x2={x} y2="190" />
-          ))}
-          {[63, 127].map((y) => (
-            <line key={`h${y}`} className="map-mini__grid" x1="0" y1={y} x2="300" y2={y} />
-          ))}
-          {position ? (
-            <>
-              <circle className="map-mini__ring" cx={position[0]} cy={position[1]} r="13" />
-              <circle className="map-mini__dot" cx={position[0]} cy={position[1]} r="4.5" />
-            </>
-          ) : (
+      {valid ? (
+        <div className="embed embed--map">
+          <iframe
+            src={widgetSrc}
+            title={label}
+            loading="lazy"
+            allowFullScreen
+          />
+        </div>
+      ) : (
+        <div className="map-mini">
+          <svg viewBox="0 0 300 190" role="img" aria-label={label}>
+            <rect className="map-mini__bg" x="0" y="0" width="300" height="190" />
             <text className="map-mini__fallback" x="150" y="98" textAnchor="middle">
               Координаты не распознаны
             </text>
-          )}
-        </svg>
-      </div>
+          </svg>
+        </div>
+      )}
 
       <div className="media-block__actions">
         {slug && (
@@ -92,9 +158,7 @@ export function MapBlock({ point, slug }: { point: MapPoint; slug?: string }) {
         )}
         <a
           className="embed__link"
-          href={`https://yandex.ru/maps/?ll=${encodeURIComponent(lng)},${encodeURIComponent(
-            lat,
-          )}&z=14&pt=${encodeURIComponent(lng)},${encodeURIComponent(lat)}`}
+          href={openSrc}
           target="_blank"
           rel="noreferrer noopener"
         >
