@@ -13,6 +13,7 @@ export type ActivityCounters = {
   reads: number;
   exercises: number;
   reviews: number;
+  mistakes: number;
   bySection: Record<string, number>;
   byGroup: Record<string, number>;
 };
@@ -55,6 +56,7 @@ export function readCounters(value: unknown): ActivityCounters {
     reads: count(data.reads),
     exercises: count(data.exercises),
     reviews: count(data.reviews),
+    mistakes: count(data.mistakes),
     bySection: numberMap(data.bySection),
     byGroup: numberMap(data.byGroup),
   };

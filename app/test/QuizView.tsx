@@ -2,20 +2,24 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAccess } from '@/components/AccessProvider';
+import { useAuth } from '@/components/AuthProvider';
 import {
   buildQuizQuestions,
   subscribeQuiz,
   type QuizCard,
   type QuizDoc,
 } from '@/lib/lessons';
+import { recordQuizMistake } from '@/lib/learning';
 
 /** Прохождение мини-теста: вопросы из карточек тренажёра, без входа. */
 export default function QuizView() {
   const search = useSearchParams();
   const id = search.get('quiz')?.trim() ?? '';
   const { can } = useAccess();
+  const { user } = useAuth();
+  const recorded = useRef(new Set<string>());
 
   const [quiz, setQuiz] = useState<QuizDoc | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'missing' | 'error'>(
@@ -222,7 +226,15 @@ export default function QuizView() {
   const pick = (option: number) => {
     if (picked !== null) return;
     setPicked(option);
-    if (question.options[option]?.correct) setScore((value) => value + 1);
+    if (question.options[option]?.correct) {
+      setScore((value) => value + 1);
+      return;
+    }
+    // Неверный ответ вошедшего ученика попадает в его ошибки в тренажёре.
+    if (user && !recorded.current.has(question.slug)) {
+      recorded.current.add(question.slug);
+      void recordQuizMistake(user.uid, question.slug, question.title).catch(() => {});
+    }
   };
 
   const next = () => {
@@ -289,7 +301,9 @@ export default function QuizView() {
               <p className="quiz__feedback">
                 {picked === correctIndex
                   ? 'Верно — это начало статьи об этом слове.'
-                  : 'Не то: правильное начало подсвечено зелёным.'}
+                  : `Не то: правильное начало подсвечено зелёным.${
+                      user ? ' Слово добавлено в ошибки тренажёра.' : ''
+                    }`}
               </p>
               <button type="button" className="trainer__btn trainer__btn--known" onClick={next}>
                 {step + 1 >= questions.length ? 'Показать результат' : 'Дальше'}

@@ -298,7 +298,8 @@ export default function Dashboard({ progress }: Props) {
       <section className="dash__card">
         <h2 className="dash__title">Повторение и практика</h2>
         <p className="dash__hint">
-          Повторение слов по системе интервальных повторений и поиск новых статей.
+          Повторение слов по системе интервальных повторений и поиск новых статей. Слов с
+          ошибками: {counters?.mistakes ?? 0} — их можно повторить в тренажёре.
         </p>
         <div className="dash__actions">
           <Link className="btn btn--accent" href="/trenazher/">

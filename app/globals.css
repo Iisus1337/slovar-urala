@@ -4040,6 +4040,70 @@ input {
   box-shadow: 0 16px 30px -22px rgba(9, 53, 39, 0.9);
 }
 
+/* Четыре оценки SRS под карточкой. */
+.trainer__grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.trainer__grade {
+  padding: 11px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.18s var(--ease), color 0.18s var(--ease), transform 0.18s var(--ease);
+}
+
+.trainer__grade:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.trainer__grade:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.trainer__grade--again {
+  border-color: rgba(163, 70, 58, 0.45);
+  color: #a3463a;
+}
+
+.trainer__grade--again:hover:not(:disabled) {
+  border-color: #a3463a;
+}
+
+.trainer__grade--hard {
+  border-color: rgba(150, 103, 38, 0.45);
+  color: #8a5a1e;
+}
+
+.trainer__grade--hard:hover:not(:disabled) {
+  border-color: #8a5a1e;
+}
+
+.trainer__grade--good {
+  border-color: rgba(37, 112, 83, 0.45);
+  color: var(--malachite);
+}
+
+.trainer__grade--good:hover:not(:disabled) {
+  border-color: var(--malachite);
+}
+
+.trainer__grade--easy {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--malachite-soft), var(--malachite));
+  color: #f7fbf8;
+}
+
 .trainer__note {
   margin: 12px 0 0;
   color: var(--muted);

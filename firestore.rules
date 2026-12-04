@@ -154,6 +154,14 @@ service cloud.firestore {
           && (!('slug' in request.resource.data) || request.resource.data.slug == slug);
       }
 
+      // Слова с ошибками: только владелец, одно слово — один документ.
+      match /mistakes/{slug} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.slug == slug;
+        allow update: if isOwner(userId)
+          && (!('slug' in request.resource.data) || request.resource.data.slug == slug);
+      }
+
       match /{rest=**} {
         allow read, write: if false;
       }

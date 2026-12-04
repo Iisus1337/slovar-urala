@@ -19,11 +19,14 @@ import {
   setDictionaryKnown,
   subscribeDictionary,
   subscribeFolders,
+  subscribeMistakes,
   subscribeReviews,
   upsertDictionary,
   type DictionaryEntry,
   type Folder,
+  type Mistake,
   type ReviewCard,
+  type ReviewGrade,
 } from '@/lib/learning';
 import { readGuestWords, writeGuestWords } from '@/lib/local-state';
 import { describeDataError } from '@/lib/userdata';
@@ -63,6 +66,7 @@ export default function TrainerClient({ count }: { count: number }) {
   const [dictionary, setDictionary] = useState<DictionaryEntry[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [reviews, setReviews] = useState<ReviewCard[]>([]);
+  const [mistakes, setMistakes] = useState<Mistake[]>([]);
   const [folder, setFolder] = useState('');
   const [cloudReady, setCloudReady] = useState(false);
   const [query, setQuery] = useState('');
@@ -71,6 +75,7 @@ export default function TrainerClient({ count }: { count: number }) {
   const [noteState, setNoteState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [noteError, setNoteError] = useState('');
   const [guestNotes, setGuestNotes] = useState<Record<string, string>>({});
+  const [grading, setGrading] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -105,6 +110,7 @@ export default function TrainerClient({ count }: { count: number }) {
       setDictionary([]);
       setFolders([]);
       setReviews([]);
+      setMistakes([]);
       setCloudReady(true);
       return;
     }
@@ -121,10 +127,12 @@ export default function TrainerClient({ count }: { count: number }) {
     );
     const stopFolders = subscribeFolders(user.uid, setFolders, () => {});
     const stopReviews = subscribeReviews(user.uid, setReviews, () => {});
+    const stopMistakes = subscribeMistakes(user.uid, setMistakes, () => {});
     return () => {
       stopDictionary();
       stopFolders();
       stopReviews();
+      stopMistakes();
     };
   }, [user]);
 
@@ -245,26 +253,58 @@ export default function TrainerClient({ count }: { count: number }) {
     if (!current) return;
     const nextKnown = knownSet.has(current.slug) ? known : [...known, current.slug];
     setKnown(nextKnown);
-    if (user) {
-      void upsertDictionary(user.uid, {
-        slug: current.slug,
-        title: current.title,
-        section: current.section,
-        known: true,
-        folderId: dictionaryMap.get(current.slug)?.folderId,
-      }).catch(() => {});
-      void gradeReview(user.uid, current.slug, 'good').catch(() => {});
-    } else {
-      persistWords(nextKnown, saved);
-    }
+    persistWords(nextKnown, saved);
     setQueue((list) => list.slice(1));
     setFlipped(false);
   };
 
   const repeat = () => {
     if (!current) return;
-    if (user) void gradeReview(user.uid, current.slug, 'again').catch(() => {});
     setQueue((list) => (list.length <= 1 ? list : [...list.slice(1), list[0]]));
+    setFlipped(false);
+  };
+
+  /** Четыре оценки SRS: «Снова», «Трудно», «Нормально», «Легко». */
+  const rate = (grade: ReviewGrade) => {
+    if (!current || grading) return;
+    const card = current;
+    const nextKnown = grade === 'good' || grade === 'easy';
+    setGrading(true);
+    setKnown((list) => {
+      const has = list.includes(card.slug);
+      if (nextKnown) return has ? list : [...list, card.slug];
+      return list.includes(card.slug) ? list.filter((slug) => slug !== card.slug) : list;
+    });
+    if (user) {
+      void gradeReview(user.uid, card.slug, grade, card.title)
+        .then(
+          () => setGrading(false),
+          () => setGrading(false),
+        );
+      if (nextKnown) {
+        void upsertDictionary(user.uid, {
+          slug: card.slug,
+          title: card.title,
+          section: card.section,
+          known: true,
+          folderId: dictionaryMap.get(card.slug)?.folderId,
+        }).catch(() => {});
+      } else if (dictionaryMap.has(card.slug)) {
+        void setDictionaryKnown(user.uid, card.slug, false).catch(() => {});
+      }
+    } else {
+      setGrading(false);
+    }
+    setQueue((list) => list.slice(1));
+    setFlipped(false);
+  };
+
+  const availableMistakes = mistakes.filter((item) => bySlug.has(item.slug));
+
+  const repeatMistakes = () => {
+    if (!availableMistakes.length) return;
+    setQueue(shuffled(availableMistakes.map((item) => item.slug)));
+    setTab('cards');
     setFlipped(false);
   };
 
@@ -483,18 +523,58 @@ export default function TrainerClient({ count }: { count: number }) {
                 </div>
               </div>
 
-              <div className="trainer__actions">
-                <SpeakButton text={current.title} compact />
-                <button type="button" className="trainer__btn trainer__btn--repeat" onClick={repeat}>
-                  ↺ Повторить
-                </button>
-                <button type="button" className="trainer__btn trainer__btn--known" onClick={know}>
-                  ✓ Знаю
-                </button>
-              </div>
+              {user ? (
+                <div className="trainer__grades" role="group" aria-label="Оценка знания слова">
+                  <SpeakButton text={current.title} compact />
+                  <button
+                    type="button"
+                    className="trainer__grade trainer__grade--again"
+                    onClick={() => rate('again')}
+                    disabled={grading}
+                  >
+                    Снова
+                  </button>
+                  <button
+                    type="button"
+                    className="trainer__grade trainer__grade--hard"
+                    onClick={() => rate('hard')}
+                    disabled={grading}
+                  >
+                    Трудно
+                  </button>
+                  <button
+                    type="button"
+                    className="trainer__grade trainer__grade--good"
+                    onClick={() => rate('good')}
+                    disabled={grading}
+                  >
+                    Нормально
+                  </button>
+                  <button
+                    type="button"
+                    className="trainer__grade trainer__grade--easy"
+                    onClick={() => rate('easy')}
+                    disabled={grading}
+                  >
+                    Легко
+                  </button>
+                </div>
+              ) : (
+                <div className="trainer__actions">
+                  <SpeakButton text={current.title} compact />
+                  <button type="button" className="trainer__btn trainer__btn--repeat" onClick={repeat}>
+                    ↺ Повторить
+                  </button>
+                  <button type="button" className="trainer__btn trainer__btn--known" onClick={know}>
+                    ✓ Знаю
+                  </button>
+                </div>
+              )}
 
               <p className="trainer__hint" style={{ textAlign: 'center' }}>
-                В очереди {queue.length} из {pool.length} · «Повторить» вернёт карточку в конец
+                {user
+                  ? 'Снова — через 10 минут, Трудно — короче, Нормально и Легко — длиннее'
+                  : `В очереди ${queue.length} из ${pool.length} · «Повторить» вернёт карточку в конец`}
               </p>
             </>
           ) : (
@@ -739,6 +819,26 @@ export default function TrainerClient({ count }: { count: number }) {
           </div>
         ) : null}
 
+        {user ? (
+          <div className="aside-card">
+            <p className="eyebrow">Ошибки</p>
+            <p className="trainer__hint">
+              {availableMistakes.length
+                ? `Слов с ошибками: ${availableMistakes.length}. Повторите их и оцените заново.`
+                : 'Ошибок нет. Сюда попадают оценки «Снова» и «Трудно», а также неверные ответы в мини-тестах.'}
+            </p>
+            {availableMistakes.length ? (
+              <button
+                type="button"
+                className="trainer__btn trainer__btn--repeat"
+                onClick={repeatMistakes}
+              >
+                Повторить ошибки ({availableMistakes.length})
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
         {user && dictionary.length ? (
           <div className="aside-card">
             <p className="eyebrow">Интервальное повторение</p>
@@ -762,8 +862,9 @@ export default function TrainerClient({ count }: { count: number }) {
         <div className="aside-card">
           <p className="eyebrow">Как учить</p>
           <p className="trainer__hint">
-            «Знаю» убирает слово из очереди до следующего повторения. «Повторить» возвращает
-            карточку в конец очереди.
+            {user
+              ? 'Оценивайте слово четырьмя кнопками: от «Снова» до «Легко». Оценки «Снова» и «Трудно» собирают ошибки, «Нормально» и «Легко» убирают слово из ошибок.'
+              : 'Без входа «Знаю» убирает слово из очереди, а «Повторить» возвращает карточку в конец. Интервалы повторения и ошибки сохраняются после входа.'}
           </p>
           <div className="aside-card__nav">
             <Link href="/grammatica/">Задания по грамматике</Link>

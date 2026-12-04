@@ -61,6 +61,7 @@ export async function initCounters(uid: string): Promise<void> {
     reads: 0,
     exercises: 0,
     reviews: 0,
+    mistakes: 0,
     bySection: {},
     byGroup: {},
   };
